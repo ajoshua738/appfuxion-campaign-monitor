@@ -1,0 +1,335 @@
+# Build plan: Campaign Monitor (Appfuxion take-home, Mobile track)
+
+This file is the shared plan for building this project. Each step says what it builds and how
+we know it's done. We work through the steps in order, review each one, and update this file
+when the plan changes.
+
+**Deadline:** Wednesday 10 December 2026, 23:59. Aim to submit by 20:00 to leave a buffer.
+
+---
+
+## 1. What we're building
+
+The assessment describes a multi-tenant notification platform. Companies (**tenants**: banks,
+airlines, shops) send **campaigns** (one message template, one channel, a CSV of recipients) by
+Email, SMS or Push. Providers are unreliable (15–25% of send attempts fail) and rate-limited
+(100 sends/min per channel).
+
+**Our app is for the platform's own operations staff**, the on-call people who watch *every*
+tenant's campaigns and need to know when one is going wrong. It is not a customer-facing app.
+
+### Deliverables (Mobile Frontend track, non-junior)
+
+| Part | What | Where |
+|---|---|---|
+| Part 0 | `ENGINEERING_NOTES.md`: decisions, scaling, failure scenarios, limits, production changes, AI use. **Heavily graded.** | repo root |
+| Part 2 | The React Native app: Features 1, 2 and 3 (Feature 3 is required, since this isn't a junior submission) | this repo |
+| Part 5 | System design for the **whole platform** (Word document + architecture diagram), with a mobile section | `docs/` |
+| Submission | Public repo, README with run instructions, the two documents | GitHub |
+
+### Part 2 requirements → where each one is built
+
+| Requirement | Step |
+|---|---|
+| F1 Live dashboard of active campaigns (Sent / Failed / Pending) | 4 |
+| F1 Pull-to-refresh | 4 |
+| F1 Colour status (green HEALTHY, red HIGH_FAILURE, plus our amber AT_RISK) | 3, 4 |
+| F2 Preview screen: title, body, optional rich media as a system push | 7 |
+| F2 Different screen widths and collapsed/expanded states | 7 |
+| F3 Local notification when failure rate > 20% | 8 |
+| F3 Biometric lock before the app opens | 9 |
+| Networking: standard library with typed JSON parsing | 3 |
+| State management: a modern architecture (we use MVVM) | 3–4 |
+| Offline: local DB caches the campaign list | 3 |
+
+---
+
+## 2. Decisions already made
+
+- **Android first.** Everything is built and checked on the Android emulator. iOS is checked
+  at the end if there's time (step 11).
+- **Expo SDK 58** (React Native 0.88, React 19, TypeScript strict), run as a **development
+  build** (`npx expo run:android`), not Expo Go.
+- **A mock server is our backend and our simulator** (step 2). A control panel lets anyone
+  force failures, outages, slow responses and errors during a demo.
+- **Health levels.** Failure rate = `failed / (sent + failed)`, i.e. final failures among the
+  recipients processed so far. Thresholds live in one constants file.
+
+  | Level | Failure rate | UI | Alert |
+  |---|---|---|---|
+  | HEALTHY | < 15% | green + check icon | no |
+  | AT_RISK | 15–20% | amber + triangle icon | no |
+  | HIGH_FAILURE | > 20% | red + alert icon | yes, once per crossing |
+
+- **Look:** our own neutral design system, a calm light console. Inter for text, Space Grotesk
+  for headings, greys everywhere except the status colours. Mockups:
+  https://claude.ai/artifact/Ez7AD9gYEaoF5U1r1B5wsj (a clickable prototype; start from Lock).
+- **Git:** commits as `ajoshua738 <adrianjoshua738@gmail.com>` in this repo only. One commit per
+  step (more if a step is big), each with a title and a description. Push after the step is
+  reviewed. Comments only where the code doesn't explain itself.
+
+### Stack
+
+| Layer | Library | Android equivalent |
+|---|---|---|
+| Navigation | expo-router (typed routes, deep links) | Navigation component |
+| Server state | @tanstack/react-query (cache, polling, retry, refetch on reconnect) | Repository + StateFlow |
+| App state | zustand | shared ViewModel |
+| HTTP | axios | Retrofit + OkHttp |
+| JSON validation | zod (one schema shared by the app and the mock server) | Gson data classes |
+| Offline DB | expo-sqlite with SQLCipher encryption | Room |
+| Secrets | expo-secure-store | Keystore / EncryptedSharedPreferences |
+| Connectivity | @react-native-community/netinfo | ConnectivityManager |
+| Biometrics | expo-local-authentication | BiometricPrompt |
+| Notifications | expo-notifications | NotificationManager |
+| Hide from app switcher | expo-screen-capture | FLAG_SECURE |
+| Lists | @shopify/flash-list | RecyclerView |
+| Images | expo-image | Glide |
+| Animation / shimmer | react-native-reanimated | Shimmer |
+| Tests | jest-expo, @testing-library/react-native (Maestro if time allows) | JUnit / Espresso |
+| Mock server | Node + TypeScript, Fastify, zod | — |
+
+Every library goes in with `npx expo install` so its version matches SDK 58. If one doesn't
+fit, we discuss the swap before making it.
+
+### Architecture (MVVM)
+
+```
+Screen (View)  ──uses──▶  useXxxViewModel() hook  ──uses──▶  campaignRepository
+ src/app/...               src/features/*/            src/data/
+                           derived UI state,           offline-first:
+                           actions                     API → SQLite → UI
+                                                         │          │
+                                                   api client    SQLite DAO
+                                                   (axios+zod)   (encrypted)
+```
+
+- **Screens** only render and forward user actions.
+- **ViewModel hooks** combine React Query state with derived values (health, filters,
+  "stale since") and expose actions.
+- **The repository** decides where data comes from: network first, and on failure the cached
+  copy with its timestamp.
+- **Pure logic** (health calculation, alert crossing detection) lives in plain functions with
+  unit tests.
+
+### Repo layout (target)
+
+```
+src/
+  app/            routes: (lock gate), index (list), campaign/[id], preview, settings
+  features/       campaigns/, preview/, alerts/, security/, settings/: ViewModels + components
+  data/           api/ (client, errors), db/ (DAO, migrations), repository, schemas
+  ui/             theme tokens, shared components (Card, StatusChip, Banner, Skeleton…)
+  lib/            pure helpers (health, format, time)
+mock-server/      Fastify server, simulation engine, admin page
+docs/             system design (.docx), diagrams, screenshots
+```
+
+---
+
+## 3. Steps
+
+Every step ends the same way: `npx tsc --noEmit`, `npx expo lint` and the tests pass; the
+change is checked on the Android emulator (screenshot where it shows); it's committed; and we
+stop for your review before the next step.
+
+### Step 0: Setup ✅ done (Mon 8 Dec)
+- Toolchain checked; watchman and CocoaPods installed.
+- Expo app scaffolded; template build runs on the emulator.
+- Repo-only git identity; pushed to `github.com/ajoshua738/appfuxion-campaign-monitor`.
+- `CLAUDE.md` working rules; UI mockups on the canvas.
+
+### Step 1: Project foundation
+- Clear out the template screens (`npm run reset-project`); rename the app id to
+  `com.ajoshua.campaignmonitor` and the display name to "Campaign Monitor".
+- TypeScript strict, path alias `@/`, ESLint + Prettier, Jest (jest-expo) with one smoke test.
+- Theme tokens taken from the mockups (colours, type, spacing, radii), plus the fonts
+  (Inter, Space Grotesk).
+- The folder structure above, with empty route files for each screen.
+
+**Done when:** the app opens to a blank "Campaigns" screen in the right fonts and colours,
+and typecheck, lint and tests pass.
+
+### Step 2: API contract + mock server (the simulator)
+- **Shared contract** (`src/data/schemas.ts`, zod), used by both the app and the server:
+  - `Campaign { id, tenantId, tenantName, name, channel: EMAIL|SMS|PUSH, status:
+    SCHEDULED|RUNNING|COMPLETED|FAILED, totalRecipients, sentCount, failedCount, pendingCount,
+    retryingCount, throughputPerMin, template { title, body, imageUrl? }, createdAt,
+    startedAt, updatedAt }`
+  - list response with paging; error body `{ code, message }`.
+- **API**, on port 4000: `GET /campaigns`, `GET /campaigns/:id` and `GET /health`, behind a
+  static bearer API key (shows API protection; the key goes in SecureStore).
+- **Simulation engine**, ticking every second:
+  - per-channel token bucket at 100 sends/min
+  - per-attempt failure 15–25% and 50–200 ms provider latency, as in the spec
+  - retries with exponential backoff, up to 3 attempts; a recipient is FAILED after the last one
+  - the campaign status moves RUNNING → COMPLETED
+- **Control panel** at `/admin`, plus `/sim/*` endpoints:
+  - create a campaign; set one campaign's failure rate (e.g. force 35%)
+  - channel outage (all sends fail); API latency (e.g. 4 s); API error rate (500s); API offline
+  - pause/resume; reset to the seed demo scenario (5 campaigns: 2 red, 1 amber, 2 green)
+- Unit tests for the engine: the rate limit holds, retries stop at the max, counts always add
+  up to the total.
+
+**Done when:** `npm run mock` starts it, `curl` returns campaigns that change over time, and
+the admin page can push a campaign over 20%.
+
+### Step 3: Data layer (networking, offline, state)
+- **API client** (axios):
+  - the base URL comes from settings; 10 s timeout; the auth header is added by an interceptor
+  - every response is parsed with zod
+  - errors become one typed `AppError`: `offline | timeout | server | unauthorized | invalid_data`
+- **SQLite cache:**
+  - encrypted with SQLCipher, key in SecureStore; a schema version with migrations
+  - DAO: `upsertCampaigns`, `getCampaigns`, `getCampaign`, `getLastSyncedAt`
+  - alert bookkeeping table (used in step 8)
+- **Repository**, offline-first: fetch → save → return. On failure, return the cache plus its
+  timestamp plus the error, so the UI can say "showing data from 12:01".
+- **React Query setup:**
+  - retry with exponential backoff, but never on 4xx
+  - polling every 5 s while the app is in the foreground, paused in the background (AppState)
+  - refetch on reconnect (NetInfo)
+- **Pure functions + tests:** `failureRate()`, `healthOf()`, sorting worst first.
+
+**Done when:** unit tests cover the health maths, error mapping and the repository's
+fallback; a temporary debug log shows campaigns arriving and being cached.
+
+### Step 4: Feature 1, campaign list
+- ViewModel `useCampaignListViewModel`: data, health per campaign, filter state, counts per
+  filter, worst-first sort, `isRefreshing`, `staleSince`, `error`.
+- UI as in the mockups:
+  - cards (name, tenant · channel, status chip with icon + label, sent/failed/pending bar,
+    counts, failure %)
+  - filter chips; "Live · updated hh:mm:ss"
+- **States:** first-load shimmer skeleton; pull-to-refresh; empty; error with nothing cached
+  (Retry + "Check server settings"); offline banner over cached data; "couldn't refresh"
+  banner when stale.
+- FlashList; tapping a card opens the detail screen.
+
+**Done when:** every list state in the mockups can be produced by the simulator (offline, slow,
+errors, empty, a campaign going amber then red).
+
+### Step 5: Campaign detail
+- `campaign/[id]` with its own polling:
+  - header, status chip
+  - failure-rate bar with the 15% and 20% markers
+  - the four counts; sending rate vs limit; waiting to retry; time left
+  - "alert sent at…" note
+  - "Preview notification" button (Push campaigns)
+- Loading skeleton, error with retry, not-found state; works from cache when offline.
+
+**Done when:** it matches the mockup, and a deep link `campaignmonitor://campaign/<id>` opens it.
+
+### Step 6: Settings + app state
+- Zustand store, persisted: server URL, alerts on/off, lock timeout.
+- Server URL field with "Test connection" (calls `/health`, shows latency or the error).
+- Notification permission status, with "Allow in Android settings".
+- "Hide screen in recent apps" switch; offline copy info and "Clear".
+
+**Done when:** changing the server URL switches the data source without restarting the app.
+
+### Step 7: Feature 2, push notification previewer
+- Title / body / image fields with character counts, then a live preview.
+- Platform Android | iOS; Collapsed | Expanded; width Small 320 | Phone 390 | Tablet 768 (card
+  capped at 480 on tablets); a hint saying how much text each state shows.
+- Opens pre-filled from a campaign's template; also usable empty.
+- Images through expo-image with a placeholder and an error state.
+
+**Done when:** all 12 combinations render correctly, and long text truncates the way real
+notifications do.
+
+### Step 8: Feature 3a, failure alerts
+- An alert watcher runs on every fresh campaign list (foreground polling).
+- **Crossing rule:** notify when a campaign goes from ≤ 20% to > 20%; re-arm only after it
+  drops back to ≤ 20%. State is kept in SQLite so restarts don't re-alert.
+- Android notification channel "Campaign alerts" (high importance); permission asked in
+  context (Android 13+), with the denied state handled.
+- Tapping the notification deep-links to the campaign detail.
+- Stretch: expo-background-task for checks while the app is closed (limited by the OS, like
+  WorkManager's 15 min minimum). The real fix is server push, covered in Part 5.
+
+**Done when:** using the simulator to push a campaign over 20% gives exactly one notification;
+tapping it opens the campaign.
+
+### Step 9: Feature 3b, biometric lock + screen privacy
+- A lock gate before any data shows (in the root layout):
+  - biometric prompt, with the device PIN as fallback
+  - "Set up a screen lock first" when nothing is enrolled
+  - "Not recognised, try again" on failure
+- Locks again after the timeout in the background (AppState).
+- FLAG_SECURE through expo-screen-capture: the screen is hidden in recent apps and screenshots
+  are blocked (with a toggle).
+
+**Done when:** tested on the emulator with an enrolled fingerprint (`adb -e emu finger touch
+1`) and with none enrolled.
+
+### Step 10: Hardening and quality
+- Error boundary with a fallback screen; no unhandled promise rejections.
+- Accessibility: labels on icon buttons, status never shown by colour alone, font scaling up
+  to 200% without clipping, 44 px touch targets, reduced motion respected.
+- Performance: no list re-render storms (React Compiler is on), and polling stops in the
+  background.
+- Logs never contain recipient data (masked); plain HTTP allowed only in development.
+- Tests: component tests for the list states and the lock gate; fill any unit-test gaps.
+  Maestro E2E flows if time allows.
+
+**Done when:** a full demo run with the simulator shows no crashes or warnings, and every
+check passes.
+
+### Step 11: iOS check (if time)
+- `npx expo run:ios` on the simulator; fix platform differences (Face ID usage text,
+  notification permissions, safe areas).
+
+### Step 12: Documents and submission
+- **README:** what it is, prerequisites, how to run the mock server + app, the demo script
+  (which simulator buttons show which feature), screenshots.
+- **`ENGINEERING_NOTES.md` (Part 0):**
+  - architecture and trade-offs
+  - how it scales
+  - failure scenarios handled
+  - known limitations
+  - what changes in production
+  - **AI use: built end to end with Claude Code**, with what was reviewed by hand
+- **Part 5 system design (.docx in `docs/`):**
+  - architecture diagram
+  - scaling to 10M notifications/day with many tenants
+  - reliability: provider down, retry storms, partial outages
+  - data: DB scaling, partitioning, retention
+  - observability metrics
+  - security: tenant isolation, API protection
+  - a mobile section: how the app gets data, server-push alerts, offline, auth
+- Optional: a GitHub release with the APK, and a hosted mock server, so reviewers can try it
+  without building.
+- Final check: repo public, clean clone runs from the README, then submit.
+
+---
+
+## 4. Schedule
+
+| When | Steps |
+|---|---|
+| Mon 8 Dec (rest of day) | 1, 2, 3 |
+| Tue 9 Dec | 4, 5, 6, 7, 8, 9 |
+| Wed 10 Dec | 10, 11, 12; submit by 20:00 (hard limit 23:59) |
+
+**If we fall behind, cut in this order:** iOS check (11) → Maestro tests → background alert
+task → hosted server/APK release → tablet width in the previewer. Never cut: Part 0 notes,
+Part 5 document, the three features, the error/loading/offline states.
+
+## 5. Demo script (filled in during step 12)
+
+1. Start the mock server and the app; unlock with the fingerprint.
+2. List shows 5 campaigns; pull to refresh.
+3. Admin panel: push "Year-end sale" to 30% failures → watch it go amber, then red → alert
+   notification → tap → detail.
+4. Admin panel: API offline → offline banner over cached data → back online → live again.
+5. Detail → Preview notification → switch platform, state and width.
+6. Background the app for 30 s → it asks for the fingerprint again.
+
+## 6. Risks to watch
+
+- **SQLCipher with expo-sqlite on SDK 58:** check in step 3. Fallback: unencrypted cache,
+  noted as a limitation.
+- **FlashList** compatibility with RN 0.88: fallback to FlatList.
+- **CocoaPods is read-only since Dec 2026:** only matters for the iOS step.
+- **Emulator biometrics** need a fingerprint enrolled in the emulator's settings first.

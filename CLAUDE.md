@@ -10,9 +10,16 @@ so Part 2 Feature 3 (failure alerts plus biometric lock) is in scope too.
 
 ## How we work
 
+**`PLAN.md` is the build plan**: every step, what "done" means, the schedule and the cut
+order. Follow it step by step and update it when a decision changes. UI mockups (a clickable
+prototype): https://claude.ai/artifact/Ez7AD9gYEaoF5U1r1B5wsj
+
 - **Step by step, and Adrian reviews each part before the next one starts.** Build one piece,
   explain it in Android terms (he knows Kotlin, MVVM, coroutines, Room, Retrofit, Glide, and is
   new to React Native), then stop for his review. Do not run ahead into the next feature.
+- **Commits:** one per step (split a big step), each with a short title plus a description of
+  what and why. Push only after Adrian has reviewed the step. Comments short and only where the
+  code doesn't explain itself.
 - **Android first.** Build and verify everything on the Android emulator. iOS (simulator) is
   checked only at the end, if there is time.
 - The whole project is AI-built with Claude Code, and the assessment asks us to say so.
