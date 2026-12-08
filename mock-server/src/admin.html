@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Campaign simulator</title>
+    <style>
+      :root {
+        --bg: #f5f6f8;
+        --surface: #fff;
+        --ink: #14171c;
+        --muted: #5b6470;
+        --border: #e3e6ea;
+        --green: #17663f;
+        --green-bg: #e4f4eb;
+        --amber: #8a4b00;
+        --amber-bg: #fff0d9;
+        --red: #a61b12;
+        --red-bg: #fde6e3;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.4 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+        display: grid;
+        gap: 16px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px;
+        justify-content: space-between;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 15px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      /* Bottom-aligned so a button lines up with a select that has a label above it. */
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: flex-end;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+      }
+      button {
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 20px;
+        border: 1px solid #dadee3;
+        background: #fff;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+      button.on {
+        background: var(--red-bg);
+        border-color: #f2c4bf;
+        color: var(--red);
+        font-weight: 600;
+      }
+      button.danger {
+        color: var(--red);
+        border-color: #f2c4bf;
+      }
+      select,
+      input[type='text'],
+      input[type='number'] {
+        height: 40px;
+        padding: 0 12px;
+        border: 1px solid #dadee3;
+        border-radius: 10px;
+        background-color: #fff;
+        color: var(--ink);
+        font-size: 14px;
+      }
+      /* Own chevron, so the arrow sits 12px in from the edge instead of against it. */
+      select {
+        appearance: none;
+        -webkit-appearance: none;
+        min-width: 140px;
+        padding-right: 36px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B6470' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #1f4fd1;
+        outline-offset: 2px;
+      }
+      td.actions {
+        white-space: nowrap;
+      }
+      td.actions button {
+        height: 32px;
+        padding: 0 12px;
+        font-size: 13px;
+      }
+      label {
+        display: grid;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 960px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid #eef0f3;
+        vertical-align: middle;
+      }
+      th {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      td.num {
+        font-variant-numeric: tabular-nums;
+      }
+      .chip {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .healthy {
+        background: var(--green-bg);
+        color: var(--green);
+      }
+      .atRisk {
+        background: var(--amber-bg);
+        color: var(--amber);
+      }
+      .highFailure {
+        background: var(--red-bg);
+        color: var(--red);
+      }
+      .status {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      input[type='range'] {
+        width: 120px;
+        vertical-align: middle;
+      }
+      #error {
+        display: none;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: var(--red-bg);
+        color: var(--red);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Campaign simulator</h1>
+          <div class="muted">
+            Drives the mock Campaign Service the app reads. Changes show in the app within a few
+            seconds.
+          </div>
+        </div>
+        <div class="row">
+          <button id="pause">Pause</button>
+          <label
+            >Speed
+            <select id="speed">
+              <option value="1">1× real time</option>
+              <option value="10">10×</option>
+              <option value="30">30×</option>
+              <option value="60">60×</option>
+            </select>
+          </label>
+          <button class="primary" id="reset">Reset demo</button>
+          <button class="danger" id="clear">Remove all</button>
+        </div>
+      </header>
+
+      <div id="error" role="alert"></div>
+
+      <div class="grid">
+        <section class="card">
+          <h2>App ↔ server faults</h2>
+          <div class="row">
+            <button id="offline">Server offline: off</button>
+            <label
+              >Response delay
+              <select id="latency">
+                <option value="0">none</option>
+                <option value="1500">1.5 s</option>
+                <option value="4000">4 s</option>
+                <option value="12000">12 s (times out)</option>
+              </select>
+            </label>
+            <label
+              >Server errors
+              <select id="errorRate">
+                <option value="0">none</option>
+                <option value="0.3">30% of requests</option>
+                <option value="1">every request</option>
+              </select>
+            </label>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Provider outages</h2>
+          <div class="row" id="outages"></div>
+          <div class="muted" id="transient" style="margin-top: 8px"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Campaigns</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campaign</th>
+                <th>Status</th>
+                <th>Sent</th>
+                <th>Failed</th>
+                <th>Pending</th>
+                <th>Retrying</th>
+                <th>Rate /min</th>
+                <th>Failure</th>
+                <th>Bad recipients</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>New campaign</h2>
+        <form id="create" class="row">
+          <label
+            >Tenant <input type="text" name="tenantName" value="Altair Airways" required
+          /></label>
+          <label>Name <input type="text" name="name" value="Gate change alert" required /></label>
+          <label
+            >Channel
+            <select name="channel">
+              <option>PUSH</option>
+              <option>SMS</option>
+              <option>EMAIL</option>
+            </select></label
+          >
+          <label
+            >Recipients <input type="number" name="totalRecipients" value="5000" min="1" required
+          /></label>
+          <label
+            >Bad recipients % <input type="number" name="bad" value="35" min="0" max="100"
+          /></label>
+          <label
+            >Starts in (s) <input type="number" name="startInSeconds" value="0" min="0"
+          /></label>
+          <button class="primary" type="submit">Create</button>
+        </form>
+      </section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const fmt = new Intl.NumberFormat('en');
+      let state = null;
+
+      async function call(method, path, body) {
+        const res = await fetch(path, {
+          method,
+          headers: body ? { 'Content-Type': 'application/json' } : {},
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        if (!res.ok && res.status !== 204) throw new Error(`${method} ${path} → ${res.status}`);
+        return res.status === 204 ? null : res.json();
+      }
+
+      function act(fn) {
+        return async (...args) => {
+          try {
+            await fn(...args);
+            $('error').style.display = 'none';
+            await refresh();
+          } catch (e) {
+            $('error').textContent = e.message;
+            $('error').style.display = 'block';
+          }
+        };
+      }
+
+      function health(c) {
+        const done = c.sentCount + c.failedCount;
+        const rate = done === 0 ? 0 : c.failedCount / done;
+        return { rate, tone: rate > 0.2 ? 'highFailure' : rate >= 0.15 ? 'atRisk' : 'healthy' };
+      }
+
+      function el(tag, props = {}, ...children) {
+        const node = Object.assign(document.createElement(tag), props);
+        for (const child of children) node.append(child);
+        return node;
+      }
+
+      function renderRow(c) {
+        const h = health(c);
+        const pct = Math.round(c.badRecipientRate * 100);
+        const slider = el('input', { type: 'range', min: 0, max: 60, step: 1, value: pct });
+        slider.dataset.id = c.id;
+        slider.setAttribute('aria-label', `Bad recipients for ${c.name}`);
+        const label = el('span', { className: 'muted', textContent: ` ${pct}%` });
+        slider.addEventListener('input', () => {
+          label.textContent = ` ${slider.value}%`;
+        });
+        slider.addEventListener(
+          'change',
+          act(() =>
+            call('PATCH', `/sim/campaigns/${c.id}`, {
+              badRecipientRate: Number(slider.value) / 100,
+            }),
+          ),
+        );
+        const actions = el(
+          'td',
+          { className: 'actions' },
+          el('button', {
+            textContent: 'Fail campaign',
+            onclick: act(() => call('PATCH', `/sim/campaigns/${c.id}`, { abort: true })),
+          }),
+          ' ',
+          el('button', {
+            className: 'danger',
+            textContent: 'Delete',
+            onclick: act(() => call('DELETE', `/sim/campaigns/${c.id}`)),
+          }),
+        );
+        const row = el('tr');
+        row.dataset.id = c.id;
+        row.append(
+          el(
+            'td',
+            {},
+            el('strong', { textContent: c.name }),
+            el('div', {
+              className: 'muted',
+              textContent: `${c.tenantName} · ${c.channel} · ${c.id}`,
+            }),
+          ),
+          el('td', { className: 'status', textContent: c.status }),
+          el('td', { className: 'num', textContent: fmt.format(c.sentCount) }),
+          el('td', { className: 'num', textContent: fmt.format(c.failedCount) }),
+          el('td', { className: 'num', textContent: fmt.format(c.pendingCount) }),
+          el('td', { className: 'num', textContent: fmt.format(c.retryingCount) }),
+          el('td', { className: 'num', textContent: c.throughputPerMin }),
+          el(
+            'td',
+            {},
+            el('span', {
+              className: `chip ${h.tone}`,
+              textContent: `${(h.rate * 100).toFixed(1)}%`,
+            }),
+          ),
+          el('td', { className: 'actions' }, slider, label),
+          actions,
+        );
+        return row;
+      }
+
+      function render() {
+        const { engine, faults, campaigns } = state;
+        $('pause').textContent = engine.paused ? 'Resume' : 'Pause';
+        $('speed').value = String(engine.speed);
+        $('offline').textContent = `Server offline: ${faults.offline ? 'ON' : 'off'}`;
+        $('offline').classList.toggle('on', faults.offline);
+        $('latency').value = String(faults.latencyMs);
+        $('errorRate').value = String(faults.errorRate);
+
+        $('outages').replaceChildren(
+          ...Object.entries(engine.outages).map(([channel, on]) =>
+            el('button', {
+              className: on ? 'on' : '',
+              textContent: `${channel}: ${on ? 'DOWN' : 'up'}`,
+              onclick: act(() => call('PATCH', `/sim/channels/${channel}`, { outage: !on })),
+            }),
+          ),
+        );
+        $('transient').textContent =
+          'Provider errors per attempt (retried up to 3 times): ' +
+          Object.entries(engine.transientFailureRate)
+            .map(([ch, r]) => `${ch} ${(r * 100).toFixed(0)}%`)
+            .join(' · ');
+
+        // Keep a slider that is being dragged untouched; rebuild everything else.
+        const dragging =
+          document.activeElement?.type === 'range' ? document.activeElement.dataset.id : null;
+        const rows = campaigns.map((c) => {
+          if (c.id === dragging) return document.querySelector(`tr[data-id="${c.id}"]`);
+          return renderRow(c);
+        });
+        $('rows').replaceChildren(...rows);
+      }
+
+      async function refresh() {
+        state = await call('GET', '/sim/state');
+        render();
+      }
+
+      $('pause').onclick = act(() =>
+        call('PATCH', '/sim/engine', { paused: !state.engine.paused }),
+      );
+      $('speed').onchange = act(() =>
+        call('PATCH', '/sim/engine', { speed: Number($('speed').value) }),
+      );
+      $('reset').onclick = act(() => call('POST', '/sim/reset'));
+      $('clear').onclick = act(() => call('POST', '/sim/clear'));
+      $('offline').onclick = act(() =>
+        call('PATCH', '/sim/faults', { offline: !state.faults.offline }),
+      );
+      $('latency').onchange = act(() =>
+        call('PATCH', '/sim/faults', { latencyMs: Number($('latency').value) }),
+      );
+      $('errorRate').onchange = act(() =>
+        call('PATCH', '/sim/faults', { errorRate: Number($('errorRate').value) }),
+      );
+      $('create').onsubmit = act(async (event) => {
+        event.preventDefault();
+        const f = new FormData(event.target);
+        await call('POST', '/sim/campaigns', {
+          tenantName: f.get('tenantName'),
+          name: f.get('name'),
+          channel: f.get('channel'),
+          totalRecipients: Number(f.get('totalRecipients')),
+          badRecipientRate: Number(f.get('bad')) / 100,
+          startInSeconds: Number(f.get('startInSeconds')),
+        });
+      });
+
+      refresh();
+      setInterval(() => refresh().catch(() => {}), 1000);
+    </script>
+  </body>
+</html>

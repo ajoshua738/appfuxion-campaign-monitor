@@ -13,6 +13,7 @@
       ]
     }
   },
+  "exclude": ["node_modules", "android", "ios", "mock-server"],
   "include": [
     "**/*.ts",
     "**/*.tsx",

@@ -139,7 +139,7 @@ stop for your review before the next step.
 - Repo-only git identity; pushed to `github.com/ajoshua738/appfuxion-campaign-monitor`.
 - `CLAUDE.md` working rules; UI mockups on the canvas.
 
-### Step 1: Project foundation
+### Step 1: Project foundation ✅ done (Mon 8 Dec)
 - Clear out the template screens (`npm run reset-project`); rename the app id to
   `com.ajoshua.campaignmonitor` and the display name to "Campaign Monitor".
 - TypeScript strict, path alias `@/`, ESLint + Prettier, Jest (jest-expo) with one smoke test.
@@ -150,7 +150,23 @@ stop for your review before the next step.
 **Done when:** the app opens to a blank "Campaigns" screen in the right fonts and colours,
 and typecheck, lint and tests pass.
 
-### Step 2: API contract + mock server (the simulator)
+### Step 2: API contract + mock server (the simulator) ✅ done (Mon 8 Dec)
+
+As built:
+- `src/data/schemas.ts` also has `etaSeconds` and `completedAt`. `pendingCount` = total −
+  sent − failed, and includes `retryingCount`.
+- **Two kinds of failure:**
+  - *transient* provider errors (15–25% per attempt, retried with 30 s then 60 s backoff,
+    3 attempts max)
+  - *bad recipients* (permanent, never retried)
+
+  The panel's slider sets the bad-recipient share, which is how a demo pushes a campaign red.
+- **Simulated time runs 10× by default** (`SIM_SPEED`; the panel offers 1–60×). The
+  100/min limit is per simulated minute.
+- Run it with `npm run mock`. The panel is at `http://localhost:4000/admin`, the API key is
+  `dev-campaign-monitor-key`, and the emulator reaches it at `http://10.0.2.2:4000`.
+
+Original plan:
 - **Shared contract** (`src/data/schemas.ts`, zod), used by both the app and the server:
   - `Campaign { id, tenantId, tenantName, name, channel: EMAIL|SMS|PUSH, status:
     SCHEDULED|RUNNING|COMPLETED|FAILED, totalRecipients, sentCount, failedCount, pendingCount,
@@ -320,8 +336,8 @@ Part 5 document, the three features, the error/loading/offline states.
 
 1. Start the mock server and the app; unlock with the fingerprint.
 2. List shows 5 campaigns; pull to refresh.
-3. Admin panel: push "Year-end sale" to 30% failures → watch it go amber, then red → alert
-   notification → tap → detail.
+3. Admin panel: set speed to 30× and push "Policy renewal reminder" (amber) to 45% bad
+   recipients → it goes red within about 30 s → alert notification → tap → detail.
 4. Admin panel: API offline → offline banner over cached data → back online → live again.
 5. Detail → Preview notification → switch platform, state and width.
 6. Background the app for 30 s → it asks for the fingerprint again.
