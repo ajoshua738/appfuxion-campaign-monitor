@@ -47,7 +47,12 @@ native modules:
 npx expo run:android      # build + install + Metro (Android emulator Medium_Phone_API_36)
 npx expo run:ios          # same for the iOS simulator (CocoaPods)
 npx expo start --dev-client   # Metro only, when the app is already installed
+npm run check             # typecheck + lint + tests: must pass before every commit
 ```
+
+Design tokens live in `src/ui/theme.ts`. Use `AppText` and the tokens, never raw colours or
+font names. Fonts are embedded natively (expo-font plugin), so after changing fonts or the
+app id run `npx expo prebuild --clean --platform android` before building.
 
 `android/` and `ios/` are generated (Continuous Native Generation) and git-ignored. Configure
 native behaviour in `app.json`, never by hand.
