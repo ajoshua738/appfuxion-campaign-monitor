@@ -190,7 +190,28 @@ Original plan:
 **Done when:** `npm run mock` starts it, `curl` returns campaigns that change over time, and
 the admin page can push a campaign over 20%.
 
-### Step 3: Data layer (networking, offline, state)
+### Step 3: Data layer (networking, offline, state) ✅ done (Mon 8 Dec)
+
+As built:
+- **Offline-first through React Query:**
+  - at startup the encrypted SQLite copy seeds the query cache, stamped with its *real* sync
+    time, behind the splash screen
+  - a failed refresh keeps that data on screen and sets `error`, so screens get
+    data + error + age in one place
+- **`AppError` kinds:**
+  - `offline` (device) vs `unreachable` (server)
+  - `timeout`, `server`, `unauthorized`, `not_found`, `request`, `invalid_data`, `unknown`
+  - only `unreachable`, `timeout`, `server` and `unknown` are retried
+- **Cache safety:**
+  - if the database can't be opened with its key (key wiped), it's rebuilt, because it's
+    only a cache
+  - if SQLite fails entirely, an in-memory cache keeps the app working
+  - `allowBackup` is off, so tenant data doesn't go into cloud backups
+- **The list fetches `SCHEDULED` + `RUNNING`** (`ACTIVE_STATUSES` in `api.ts`).
+- **Logs:** dev logs go through Metro, which loses its stream if the emulator drops network.
+  Use `adb logcat | grep ReactNativeJS` to keep watching.
+
+Original plan:
 - **API client** (axios):
   - the base URL comes from settings; 10 s timeout; the auth header is added by an interceptor
   - every response is parsed with zod

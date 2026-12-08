@@ -1,5 +1,7 @@
 import { Platform, type TextStyle } from 'react-native';
 
+import type { Health } from '@/lib/health';
+
 // Design tokens from the mockups: https://claude.ai/artifact/Ez7AD9gYEaoF5U1r1B5wsj
 
 export const colors = {
@@ -19,10 +21,8 @@ export const colors = {
   onInk: '#FFFFFF',
 } as const;
 
-export type HealthTone = 'healthy' | 'atRisk' | 'highFailure';
-
 /** fg = text and icons, bg = chip fill, solid = bars and dots. */
-export const statusColors: Record<HealthTone, { fg: string; bg: string; solid: string }> = {
+export const statusColors: Record<Health, { fg: string; bg: string; solid: string }> = {
   healthy: { fg: '#17663F', bg: '#E4F4EB', solid: '#2E9E64' },
   atRisk: { fg: '#8A4B00', bg: '#FFF0D9', solid: '#E08A00' },
   highFailure: { fg: '#A61B12', bg: '#FDE6E3', solid: '#D93025' },

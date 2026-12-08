@@ -1,11 +1,16 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
+import { DataProvider } from '@/data/DataProvider';
 import { colors } from '@/ui/theme';
+
+// DataProvider hides it once the offline copy is loaded.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   return (
-    <>
+    <DataProvider>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -13,6 +18,6 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.background },
         }}
       />
-    </>
+    </DataProvider>
   );
 }

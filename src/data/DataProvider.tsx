@@ -1,0 +1,103 @@
+import NetInfo from '@react-native-community/netinfo';
+import {
+  focusManager,
+  onlineManager,
+  QueryClientProvider,
+  type QueryClient,
+} from '@tanstack/react-query';
+import * as SplashScreen from 'expo-splash-screen';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import { log } from '@/lib/log';
+
+import { createApiClient } from './api';
+import {
+  createMemoryCampaignCache,
+  createSqliteCampaignCache,
+  type CampaignCache,
+} from './campaignCache';
+import { createCampaignRepository, type CampaignRepository } from './campaignRepository';
+import { DEFAULT_BASE_URL, loadApiKey } from './config';
+import { openDatabase } from './db';
+import { createQueryClient, queryKeys } from './queryClient';
+
+// React Query pauses requests while the device has no network, and refetches on reconnect.
+onlineManager.setEventListener((setOnline) =>
+  NetInfo.addEventListener((state) => setOnline(state.isConnected !== false)),
+);
+
+// Polling stops while the app is in the background and resumes when it comes back.
+focusManager.setEventListener((setFocused) => {
+  const subscription = AppState.addEventListener('change', (s) => setFocused(s === 'active'));
+  return () => subscription.remove();
+});
+
+const RepositoryContext = createContext<CampaignRepository | null>(null);
+
+export function useRepository(): CampaignRepository {
+  const repository = useContext(RepositoryContext);
+  if (!repository) throw new Error('useRepository must be used inside <DataProvider>');
+  return repository;
+}
+
+interface Ready {
+  queryClient: QueryClient;
+  repository: CampaignRepository;
+}
+
+/**
+ * Builds the data layer once at startup, then shows the app. The splash screen stays up
+ * until the offline copy is loaded, so a cold start with no network still opens on data.
+ */
+export function DataProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState<Ready | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setUp()
+      .then((value) => !cancelled && setReady(value))
+      .finally(() => SplashScreen.hideAsync().catch(() => undefined));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!ready) return null;
+  return (
+    <QueryClientProvider client={ready.queryClient}>
+      <RepositoryContext.Provider value={ready.repository}>{children}</RepositoryContext.Provider>
+    </QueryClientProvider>
+  );
+}
+
+async function setUp(): Promise<Ready> {
+  const queryClient = createQueryClient();
+  const apiKey = await loadApiKey();
+  const api = createApiClient({
+    getConfig: () => ({ baseUrl: DEFAULT_BASE_URL, apiKey }),
+    isDeviceOnline: () => onlineManager.isOnline(),
+  });
+
+  let cache: CampaignCache;
+  try {
+    cache = createSqliteCampaignCache(await openDatabase());
+  } catch (error) {
+    // The app still works, just without an offline copy.
+    log('db', `unavailable, using memory only: ${String(error)}`);
+    cache = createMemoryCampaignCache();
+  }
+  const repository = createCampaignRepository(api, cache);
+
+  // Seed React Query with the saved copy, stamped with when it was really fetched, so the
+  // UI can say "showing data from 12:01" instead of pretending it's fresh.
+  const { campaigns, syncedAt } = await repository.loadCached();
+  if (syncedAt !== null) {
+    queryClient.setQueryData(queryKeys.campaigns, campaigns, { updatedAt: syncedAt });
+    for (const c of campaigns) {
+      queryClient.setQueryData(queryKeys.campaign(c.id), c, { updatedAt: syncedAt });
+    }
+  }
+  log('data', `ready; ${campaigns.length} campaigns from cache`);
+  return { queryClient, repository };
+}
