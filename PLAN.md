@@ -231,7 +231,27 @@ Original plan:
 **Done when:** unit tests cover the health maths, error mapping and the repository's
 fallback; a temporary debug log shows campaigns arriving and being cached.
 
-### Step 4: Feature 1, campaign list
+### Step 4: Feature 1, campaign list ✅ done (Mon 8 Dec)
+
+As built:
+- **The contract gained `scheduledFor`.** Scheduled campaigns show a grey "Scheduled" chip
+  with their start time, sit below the running ones, and are left out of the health filters.
+- **The screen's logic is a pure function** (`features/campaigns/listState.ts`: status,
+  items, counts, freshness), unit-tested. The ViewModel hook wraps it with the query,
+  the filter and pull-to-refresh.
+- **Only a pull shows the refresh spinner.** Background polling is silent.
+- **Banners:**
+  - dark "You're offline. Showing campaigns saved at…"
+  - amber "Couldn't refresh: … Showing data from…", with a Retry that reads "Retrying…"
+    while it works
+- **Errors with nothing saved** get a full screen with Try again (busy while it runs) and
+  "Check server settings". Wording depends on the error kind: offline, API key, or server.
+- **The skeleton pulses** rather than sweeping (no gradient library), and stays still with
+  reduced motion.
+- Shared UI added in `src/ui/`: `Icon` (react-native-svg, the mockup shapes), `Button`
+  (busy state), `Banner`, `Skeleton`, `StateMessage`.
+
+Original plan:
 - ViewModel `useCampaignListViewModel`: data, health per campaign, filter state, counts per
   filter, worst-first sort, `isRefreshing`, `staleSince`, `error`.
 - UI as in the mockups:

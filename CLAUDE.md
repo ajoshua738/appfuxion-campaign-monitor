@@ -32,7 +32,8 @@ prototype): https://claude.ai/artifact/Ez7AD9gYEaoF5U1r1B5wsj
   repo's **local** git config. Never change the global git config; every other repo on this Mac
   uses the work identity (`adrianmodefair`).
 - The remote is **github.com/ajoshua738** (public repo). Before any commit, check that
-  `git config user.email` reads the personal address.
+  `git config --local user.name` reads `ajoshua738` (don't read or print the email in
+  commands; a privacy hook blocks it).
 - `gh` on this Mac is logged in as the work account. Never use `gh` to create the repo or act
   on the personal account. Pushing works because `adrianmodefair` is a collaborator on the
   personal repo.

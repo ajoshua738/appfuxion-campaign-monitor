@@ -20,6 +20,7 @@ const campaign = (id: string): Campaign => ({
   etaSeconds: 30,
   template: { title: 'T', body: 'B', imageUrl: null },
   createdAt: '2026-12-08T10:00:00.000Z',
+  scheduledFor: '2026-12-08T10:00:00.000Z',
   startedAt: '2026-12-08T10:00:00.000Z',
   completedAt: null,
   updatedAt: '2026-12-08T10:01:00.000Z',

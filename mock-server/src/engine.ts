@@ -321,6 +321,7 @@ export class SimulationEngine {
       etaSeconds: c.status === 'RUNNING' ? this.etaSeconds(c, pending) : null,
       template: { ...c.template },
       createdAt: iso(c.createdAt),
+      scheduledFor: iso(c.startAt),
       startedAt: c.startedAt === null ? null : iso(c.startedAt),
       completedAt: c.completedAt === null ? null : iso(c.completedAt),
       updatedAt: iso(c.updatedAt),

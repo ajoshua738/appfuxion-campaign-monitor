@@ -40,6 +40,8 @@ export const CampaignSchema = z.object({
   etaSeconds: count.nullable(),
   template: TemplateSchema,
   createdAt: z.iso.datetime(),
+  /** When sending is (or was) due to start. */
+  scheduledFor: z.iso.datetime(),
   startedAt: z.iso.datetime().nullable(),
   completedAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),
