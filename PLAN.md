@@ -367,7 +367,27 @@ Original plan:
 **Done when:** using the simulator to push a campaign over 20% gives exactly one notification;
 tapping it opens the campaign.
 
-### Step 9: Feature 3b, biometric lock + screen privacy
+### Step 9: Feature 3b, biometric lock + screen privacy ✅ done (Tue 9 Dec)
+
+As built:
+- `features/lock/LockGate.tsx` covers the app with an opaque lock screen and hides the app
+  from TalkBack (`no-hide-descendants`). The app stays mounted underneath, so polling, alerts
+  and an alert tap's navigation carry on, and unlocking lands where you were.
+- `useAppLock`: always locked on a cold start; `getEnrolledLevelAsync` NONE means "Set up a
+  screen lock first", with Open security settings / Check again. Otherwise BiometricPrompt
+  with the device PIN as fallback. The PIN screen is its own Activity, so AppState changes
+  while it is up are ignored.
+- `lockPolicy.ts` (pure, tested): the relock timeout, and the message for each result.
+  Cancel says nothing; a lockout says to use the PIN.
+- FLAG_SECURE through expo-screen-capture follows the Settings switch.
+- Verified on the emulator:
+  - with no screen lock: the setup screen
+  - PIN 1234: a wrong PIN is refused, the right one unlocks
+  - enrolled fingerprint 1: finger 2 is refused, finger 1 unlocks
+  - 5 s in the background stays unlocked; 35 s relocks
+  - screencap is black with privacy on and works with it off
+
+Original plan:
 - A lock gate before any data shows (in the root layout):
   - biometric prompt, with the device PIN as fallback
   - "Set up a screen lock first" when nothing is enrolled
