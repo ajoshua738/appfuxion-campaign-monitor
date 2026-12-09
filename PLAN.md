@@ -333,7 +333,28 @@ Original plan:
 **Done when:** all 12 combinations render correctly, and long text truncates the way real
 notifications do.
 
-### Step 8: Feature 3a, failure alerts
+### Step 8: Feature 3a, failure alerts ✅ done (Tue 9 Dec)
+
+As built:
+- `features/alerts/alertRules.ts` (pure, tested): alert above 20%; **re-arm below 18%, not
+  20%**, so a rate wobbling at 20.0 ± 0.1 can't alert on every poll; and no alert before 50
+  processed messages (2 of the first 5 failing is 40%, but it isn't a signal).
+- `alertWatcher.ts` subscribes to React Query's cache, so it checks every fresh list
+  whichever screen is open, one check at a time. A failed post isn't recorded, so the next
+  poll retries it. State is in SQLite (migration v2, `alert_state`).
+- **Found while testing:** the cache and the alert store share one SQLite connection, and
+  overlapping transactions failed with "cannot start a transaction within a transaction".
+  Every write now goes through `data/writeQueue.ts`.
+- The channel is "Campaign alerts", high importance, private on the lock screen. Permission
+  is asked on the list with "Allow alerts / Not now" (or "Open settings" once blocked).
+- Tapping opens the campaign, from a cold start too; the detail screen says "Failure alert
+  sent at …".
+- Verified: pushed "Policy renewal reminder" to 45% bad recipients, which gave exactly one
+  notification at 20.1%, none on later polls, and none after a restart. The tap opened it.
+- Not done: background checks while the app is closed (see Part 5: server push is the real
+  answer).
+
+Original plan:
 - An alert watcher runs on every fresh campaign list (foreground polling).
 - **Crossing rule:** notify when a campaign goes from ≤ 20% to > 20%; re-arm only after it
   drops back to ≤ 20%. State is kept in SQLite so restarts don't re-alert.

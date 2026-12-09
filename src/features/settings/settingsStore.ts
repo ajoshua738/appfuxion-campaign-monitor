@@ -14,6 +14,8 @@ interface Settings {
   lockTimeoutSec: LockTimeout;
   /** Hide the screen in recent apps and block screenshots (Android FLAG_SECURE). */
   hideInRecents: boolean;
+  /** The list's "allow notifications" prompt was dismissed. */
+  alertPromptDismissed: boolean;
 }
 
 interface Actions {
@@ -21,6 +23,7 @@ interface Actions {
   setAlertsEnabled: (on: boolean) => void;
   setLockTimeout: (seconds: LockTimeout) => void;
   setHideInRecents: (on: boolean) => void;
+  dismissAlertPrompt: () => void;
 }
 
 const defaults: Settings = {
@@ -28,6 +31,7 @@ const defaults: Settings = {
   alertsEnabled: true,
   lockTimeoutSec: 30,
   hideInRecents: true,
+  alertPromptDismissed: false,
 };
 
 /** App preferences, kept across restarts. Nothing secret lives here; the API key is in SecureStore. */
@@ -39,6 +43,7 @@ export const useSettings = create<Settings & Actions>()(
       setAlertsEnabled: (alertsEnabled) => set({ alertsEnabled }),
       setLockTimeout: (lockTimeoutSec) => set({ lockTimeoutSec }),
       setHideInRecents: (hideInRecents) => set({ hideInRecents }),
+      dismissAlertPrompt: () => set({ alertPromptDismissed: true }),
     }),
     {
       name: 'settings',

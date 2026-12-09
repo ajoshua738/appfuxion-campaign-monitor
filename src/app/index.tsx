@@ -14,6 +14,7 @@ import {
   useCampaignListViewModel,
   type CampaignListViewModel,
 } from '@/features/campaigns/useCampaignListViewModel';
+import { AlertsPrompt } from '@/features/alerts/AlertsPrompt';
 import { useSettings } from '@/features/settings/settingsStore';
 import { formatClock } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
@@ -50,6 +51,7 @@ export default function CampaignListScreen() {
         onOpenSettings={openSettings}
         onOpenPreview={() => router.push('/preview')}
       >
+        {vm.status === 'ready' ? <AlertsPrompt /> : null}
         {vm.status === 'ready' ? (
           <FilterChips selected={vm.filter} counts={vm.counts} onSelect={vm.setFilter} />
         ) : null}

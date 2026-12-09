@@ -8,6 +8,7 @@ import {
   FailureRateCard,
   StatGrid,
 } from '@/features/campaigns/components/DetailSections';
+import { useAlertLog } from '@/features/alerts/alertWatcher';
 import { FreshnessBanner } from '@/features/campaigns/components/FreshnessBanner';
 import { StatusChip } from '@/features/campaigns/components/StatusChip';
 import {
@@ -26,6 +27,7 @@ import { colors, spacing, statusColors, touchTarget } from '@/ui/theme';
 export default function CampaignDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const vm = useCampaignDetailViewModel(id);
+  const alertSentAt = useAlertLog((s) => s.sentAt[id]);
   const router = useRouter();
   const now = useNow();
   const { bottom } = useSafeAreaInsets();
@@ -111,6 +113,15 @@ export default function CampaignDetailScreen() {
               processed={vm.campaign.sentCount + vm.campaign.failedCount}
             />
           ) : null}
+          {alertSentAt ? (
+            <View style={styles.alertNote}>
+              <Icon name="bell" size={14} color={colors.muted} />
+              <AppText variant="caption" color={colors.muted}>
+                Failure alert sent at {formatTime(alertSentAt)}. It alerts again only if the rate
+                drops below 18% and climbs back over 20%.
+              </AppText>
+            </View>
+          ) : null}
           <StatGrid campaign={vm.campaign} health={vm.health} />
           <DeliveryRows campaign={vm.campaign} />
 
@@ -161,4 +172,5 @@ const styles = StyleSheet.create({
   titleBlock: { gap: 6 },
   title: { fontSize: 24 },
   meta: { fontWeight: '400' },
+  alertNote: { flexDirection: 'row', gap: 6, paddingHorizontal: 4 },
 });

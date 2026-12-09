@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { CampaignSchema, type Campaign } from './schemas';
+import { writeExclusive } from './writeQueue';
 
 export interface CachedCampaigns {
   campaigns: Campaign[];
@@ -30,20 +31,22 @@ export function createSqliteCampaignCache(db: SQLiteDatabase): CampaignCache {
     );
 
   return {
-    async replaceAll(campaigns, syncedAt) {
-      await db.withTransactionAsync(async () => {
-        await db.runAsync('DELETE FROM campaigns');
-        for (const c of campaigns) await insert(c, syncedAt);
-        await db.runAsync(
-          'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)',
-          LIST_SYNCED_AT,
-          String(syncedAt),
-        );
-      });
+    replaceAll(campaigns, syncedAt) {
+      return writeExclusive(db, () =>
+        db.withTransactionAsync(async () => {
+          await db.runAsync('DELETE FROM campaigns');
+          for (const c of campaigns) await insert(c, syncedAt);
+          await db.runAsync(
+            'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)',
+            LIST_SYNCED_AT,
+            String(syncedAt),
+          );
+        }),
+      );
     },
 
     async upsert(campaign, syncedAt) {
-      await insert(campaign, syncedAt);
+      await writeExclusive(db, () => insert(campaign, syncedAt));
     },
 
     async getAll() {
@@ -56,10 +59,12 @@ export function createSqliteCampaignCache(db: SQLiteDatabase): CampaignCache {
     },
 
     async clear() {
-      await db.withTransactionAsync(async () => {
-        await db.runAsync('DELETE FROM campaigns');
-        await db.runAsync('DELETE FROM meta WHERE key = ?', LIST_SYNCED_AT);
-      });
+      await writeExclusive(db, () =>
+        db.withTransactionAsync(async () => {
+          await db.runAsync('DELETE FROM campaigns');
+          await db.runAsync('DELETE FROM meta WHERE key = ?', LIST_SYNCED_AT);
+        }),
+      );
     },
   };
 }

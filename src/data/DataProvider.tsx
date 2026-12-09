@@ -9,6 +9,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
+import {
+  createMemoryAlertStore,
+  createSqliteAlertStore,
+  type AlertStore,
+} from '@/features/alerts/alertStore';
+import { startAlertWatcher } from '@/features/alerts/alertWatcher';
+import { notifyHighFailure, setUpNotifications } from '@/features/alerts/notifications';
 import { settingsReady, useSettings } from '@/features/settings/settingsStore';
 import { log } from '@/lib/log';
 
@@ -85,12 +92,16 @@ async function setUp(): Promise<Ready> {
   });
 
   let cache: CampaignCache;
+  let alertStore: AlertStore;
   try {
-    cache = createSqliteCampaignCache(await openDatabase());
+    const db = await openDatabase();
+    cache = createSqliteCampaignCache(db);
+    alertStore = createSqliteAlertStore(db);
   } catch (error) {
-    // The app still works, just without an offline copy.
+    // The app still works, just without an offline copy (and alerts may repeat after a restart).
     log('db', `unavailable, using memory only: ${String(error)}`);
     cache = createMemoryCampaignCache();
+    alertStore = createMemoryAlertStore();
   }
   const repository = createCampaignRepository(api, cache);
 
@@ -103,6 +114,14 @@ async function setUp(): Promise<Ready> {
       queryClient.setQueryData(queryKeys.campaign(c.id), c, { updatedAt: syncedAt });
     }
   }
+  // Before the first poll, so the first fresh list is already checked.
+  await setUpNotifications().catch((error: unknown) => log('alerts', String(error)));
+  await startAlertWatcher({
+    queryClient,
+    store: alertStore,
+    notify: notifyHighFailure,
+    isEnabled: () => useSettings.getState().alertsEnabled,
+  });
   log('data', `ready; ${campaigns.length} campaigns from cache`);
   return { queryClient, repository };
 }

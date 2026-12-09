@@ -20,6 +20,11 @@ const MIGRATIONS: string[] = [
    );
    CREATE INDEX campaigns_status ON campaigns (status);
    CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`,
+  // v2: campaigns already alerted, so a restart doesn't alert them again.
+  `CREATE TABLE alert_state (
+     campaign_id TEXT PRIMARY KEY NOT NULL,
+     alerted_at INTEGER NOT NULL
+   );`,
 ];
 
 /**
