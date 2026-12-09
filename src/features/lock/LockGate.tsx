@@ -83,9 +83,11 @@ function LockScreen({ lock }: { lock: ReturnType<typeof useAppLock> }) {
             <Button
               label="Open security settings"
               onPress={() =>
-                Platform.OS === 'android'
-                  ? void Linking.sendIntent('android.settings.SECURITY_SETTINGS')
-                  : void Linking.openSettings()
+                void (
+                  Platform.OS === 'android'
+                    ? Linking.sendIntent('android.settings.SECURITY_SETTINGS')
+                    : Promise.reject(new Error('ios'))
+                ).catch(() => Linking.openSettings().catch(() => undefined))
               }
             />
             <Button label="Check again" variant="secondary" onPress={lock.unlock} />

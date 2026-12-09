@@ -34,15 +34,15 @@ export function useAppLock() {
 
   const unlock = useCallback(async () => {
     if (authenticatingRef.current) return;
-    const level = await LocalAuthentication.getEnrolledLevelAsync();
-    if (level === LocalAuthentication.SecurityLevel.NONE) {
-      setLockStatus('needsSetup');
-      return;
-    }
     authenticatingRef.current = true;
     setAuthenticating(true);
     setMessage(null);
     try {
+      const level = await LocalAuthentication.getEnrolledLevelAsync();
+      if (level === LocalAuthentication.SecurityLevel.NONE) {
+        setLockStatus('needsSetup');
+        return;
+      }
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: 'Unlock Campaign Monitor',
         promptSubtitle: 'Tenant campaign data is protected',
@@ -58,6 +58,10 @@ export function useAppLock() {
       log('lock', `unlock failed: ${result.error}`);
       if (needsSetup) setLockStatus('needsSetup');
       setMessage(text);
+    } catch (error) {
+      // Stays locked: a broken prompt must never open the app.
+      log('lock', `prompt error: ${String(error)}`);
+      setMessage("Couldn't show the unlock prompt. Try again.");
     } finally {
       authenticatingRef.current = false;
       setAuthenticating(false);

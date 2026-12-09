@@ -165,7 +165,13 @@ const card = {
 
 const styles = StyleSheet.create({
   card: { ...card, padding: spacing.lg, gap: 10, borderRadius: radii.lg },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  between: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    columnGap: spacing.sm,
+  },
   track: { height: 10, borderRadius: 5, backgroundColor: '#EEF0F3', marginVertical: 4 },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 5 },
   marker: { position: 'absolute', top: -4, bottom: -4, width: 2, marginLeft: -1 },

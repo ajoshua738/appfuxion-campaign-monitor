@@ -26,6 +26,7 @@ export function useSettingsViewModel() {
   const [urlError, setUrlError] = useState<string | null>(null);
   const [test, setTest] = useState<TestState>({ kind: 'idle' });
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [cache, setCache] = useState<CachedCampaigns | null>(null);
   const [clearing, setClearing] = useState(false);
 
@@ -62,7 +63,16 @@ export function useSettingsViewModel() {
       return;
     }
     setUrlError(null);
-    if (keyDraft) await saveApiKey(keyDraft.trim());
+    setSaveError(null);
+    if (keyDraft) {
+      try {
+        await saveApiKey(keyDraft.trim());
+      } catch {
+        // Nothing is half-saved: the address waits until the key is stored.
+        setSaveError("Couldn't save the API key on this phone. Try again.");
+        return;
+      }
+    }
     setKeyDraft('');
     setUrlDraft(parsed.url);
     settings.setBaseUrl(parsed.url);
@@ -84,6 +94,8 @@ export function useSettingsViewModel() {
             try {
               await repository.clearCache();
               setCache(await repository.loadCached());
+            } catch {
+              Alert.alert("Couldn't clear the offline copy", 'Try again in a moment.');
             } finally {
               setClearing(false);
             }
@@ -111,6 +123,7 @@ export function useSettingsViewModel() {
     testConnection,
     dirty,
     saved,
+    saveError,
     save,
     alertsEnabled: settings.alertsEnabled,
     setAlertsEnabled: settings.setAlertsEnabled,

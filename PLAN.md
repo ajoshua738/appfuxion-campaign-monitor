@@ -399,7 +399,30 @@ Original plan:
 **Done when:** tested on the emulator with an enrolled fingerprint (`adb -e emu finger touch
 1`) and with none enrolled.
 
-### Step 10: Hardening and quality
+### Step 10: Hardening and quality ✅ done (Tue 9 Dec)
+
+As built:
+- **Error boundary:** a root `ErrorBoundary` in `_layout.tsx` shows "Something went wrong"
+  with Try again, and no tenant data.
+- **Startup:** a failed startup (Keystore or database) shows "couldn't start" with Try
+  again, instead of a blank screen for ever. An alert watcher that fails to start no
+  longer stops the app.
+- **Promises that could reject unhandled:** each now has a catch and a message:
+  - unlock prompt: stays locked and says so
+  - notification permission and opening system settings
+  - saving the API key: nothing is half-saved
+  - clearing the offline copy
+- **Accessibility:** checked at Android font scale 2.0 on the list, detail and settings. One
+  real clip, the failure-rate header row, now wraps. The filter chips scroll sideways.
+- **Logs:** dev-only, and they hold campaign ids and request paths, never recipient data.
+- **Plain HTTP:** allowed only in the debug manifests. Release builds block cleartext
+  (Android default), so they need an https server.
+- **Tests:** LockGate component tests, covering hidden until unlocked, not recognised, no
+  screen lock, and the prompt throwing; the write queue; 104 tests in total.
+- Font-scale changes recreate the Activity, so the app relocks. That is the secure outcome.
+- Not done: Maestro E2E flows.
+
+Original plan:
 - Error boundary with a fallback screen; no unhandled promise rejections.
 - Accessibility: labels on icon buttons, status never shown by colour alone, font scaling up
   to 200% without clipping, 44 px touch targets, reduced motion respected.

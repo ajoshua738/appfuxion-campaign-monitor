@@ -17,7 +17,9 @@ export function useNotificationPermission() {
   useEffect(() => {
     let active = true;
     const read = () =>
-      Notifications.getPermissionsAsync().then((p) => active && setStatus(toStatus(p)));
+      Notifications.getPermissionsAsync()
+        .then((p) => active && setStatus(toStatus(p)))
+        .catch(() => undefined);
     void read();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void read());
     return () => {
@@ -32,12 +34,15 @@ export function useNotificationPermission() {
     /** Shows the system dialog if it may still be shown, otherwise opens the app's settings. */
     async fix() {
       if (status === 'blocked') {
-        await Linking.openSettings();
+        await Linking.openSettings().catch(() => undefined);
         return;
       }
       setRequesting(true);
       try {
         setStatus(toStatus(await Notifications.requestPermissionsAsync()));
+      } catch {
+        // The dialog couldn't be shown; Android settings still can.
+        await Linking.openSettings().catch(() => undefined);
       } finally {
         setRequesting(false);
       }

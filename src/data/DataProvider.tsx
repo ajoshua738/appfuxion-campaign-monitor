@@ -18,6 +18,10 @@ import { startAlertWatcher } from '@/features/alerts/alertWatcher';
 import { notifyHighFailure, setUpNotifications } from '@/features/alerts/notifications';
 import { settingsReady, useSettings } from '@/features/settings/settingsStore';
 import { log } from '@/lib/log';
+import { Button } from '@/ui/Button';
+import { Screen } from '@/ui/Screen';
+import { StateMessage } from '@/ui/StateMessage';
+import { statusColors } from '@/ui/theme';
 
 import { createApiClient } from './api';
 import {
@@ -60,17 +64,46 @@ interface Ready {
  */
 export function DataProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState<Ready | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setUp()
       .then((value) => !cancelled && setReady(value))
+      .catch((error: unknown) => {
+        // e.g. the Keystore was unavailable. Say so instead of a blank screen for ever.
+        log('data', `startup failed: ${String(error)}`);
+        if (!cancelled) setFailed(true);
+      })
       .finally(() => SplashScreen.hideAsync().catch(() => undefined));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
+  if (failed) {
+    return (
+      <Screen>
+        <StateMessage
+          icon="serverOff"
+          iconColor={statusColors.highFailure.fg}
+          iconBackground={statusColors.highFailure.bg}
+          title="Campaign Monitor couldn't start"
+          message="Something on this phone wasn't ready (secure storage or the database). It usually works on the second try."
+        >
+          <Button
+            label="Try again"
+            icon="refresh"
+            onPress={() => {
+              setFailed(false);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        </StateMessage>
+      </Screen>
+    );
+  }
   if (!ready) return null;
   return (
     <QueryClientProvider client={ready.queryClient}>
@@ -85,10 +118,6 @@ async function setUp(): Promise<Ready> {
   const api = createApiClient({
     getConfig: () => ({ baseUrl: useSettings.getState().baseUrl, apiKey: getApiKey() }),
     isDeviceOnline: () => onlineManager.isOnline(),
-  });
-  // A new server address takes effect at once: refetch everything from it.
-  useSettings.subscribe((state, previous) => {
-    if (state.baseUrl !== previous.baseUrl) void queryClient.invalidateQueries();
   });
 
   let cache: CampaignCache;
@@ -116,11 +145,20 @@ async function setUp(): Promise<Ready> {
   }
   // Before the first poll, so the first fresh list is already checked.
   await setUpNotifications().catch((error: unknown) => log('alerts', String(error)));
-  await startAlertWatcher({
-    queryClient,
-    store: alertStore,
-    notify: notifyHighFailure,
-    isEnabled: () => useSettings.getState().alertsEnabled,
+  try {
+    await startAlertWatcher({
+      queryClient,
+      store: alertStore,
+      notify: notifyHighFailure,
+      isEnabled: () => useSettings.getState().alertsEnabled,
+    });
+  } catch (error) {
+    // The dashboard matters more than the alerts: start without them rather than not at all.
+    log('alerts', `watcher failed to start: ${String(error)}`);
+  }
+  // A new server address takes effect at once: refetch everything from it.
+  useSettings.subscribe((state, previous) => {
+    if (state.baseUrl !== previous.baseUrl) void queryClient.invalidateQueries();
   });
   log('data', `ready; ${campaigns.length} campaigns from cache`);
   return { queryClient, repository };

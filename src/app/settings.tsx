@@ -80,6 +80,11 @@ export default function SettingsScreen() {
               style={styles.input}
             />
             <TestResult test={vm.test} />
+            {vm.saveError ? (
+              <AppText variant="caption" color={statusColors.highFailure.fg}>
+                {vm.saveError}
+              </AppText>
+            ) : null}
             <View style={styles.buttons}>
               <Button
                 label="Test connection"
