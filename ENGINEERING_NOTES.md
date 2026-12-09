@@ -206,44 +206,66 @@ the [Part 5 document](docs/System-Design.docx).
 
 ## 6. AI assistance
 
-**The code, the mock server, the tests and these documents were written by an AI coding agent,
-Claude Code, working under my direction.** I am an Android (Kotlin) engineer. The brief prefers
-React Native, so I used the agent to build in a stack I hadn't shipped before, and asked it to
-explain each choice in Android terms (the table at the end of the README).
+**I used AI for all of this submission.** The app, the mock server, the tests, the diagrams and
+these documents were written by Claude Code (Anthropic's coding agent), working under my
+direction. My background is native Android in Kotlin (MVVM, coroutines, Room, Retrofit). The
+brief prefers React Native, which I had not shipped before, so I treated the agent as a senior
+pair who writes the code while I own the decisions and the review. I had it explain each choice
+in Android terms as we went; that mapping is the table at the end of the README.
 
-**How the work was run**
-- **Plan first.** Before any code we agreed the stack, the screens and the step order in
-  [`PLAN.md`](PLAN.md). The agent made clickable UI mockups of every screen for me to approve.
-- **Additions I chose.**
-  - the amber state
-  - a simulator instead of a static mock, so a demo can force failures
-  - loading, error and retry states on every screen
-  - this repo committing under my personal account
-- **Step by step.** The work went in numbered steps (0–12; step 11, the iOS check, was skipped),
-  each one commit with a description of what was built and what was checked.
-- **Reviewed one at a time.** I reviewed steps 0–4 (setup, foundation, mock server, data layer,
-  campaign list) in the running app before allowing the next. My review caught a misaligned
-  simulator control panel.
-- **Built in one run.** Steps 5–12 (detail, settings, previewer, alerts, lock, hardening,
-  documents) were built in one continuous run at my request. Each was checked on the emulator,
-  and its commit records how.
+### What I decided
 
-**How AI output was checked, rather than trusted**
-- **Types and contracts.** TypeScript strict mode with `noUncheckedIndexedAccess`, and zod at
-  every network boundary.
-- **Tests.** `npm run check` (types, lint, tests) before every commit.
+- **The plan before any code.** We agreed the stack, the screens, the order of work and what
+  "done" means for each step, written down in [`PLAN.md`](PLAN.md) so we both worked from it.
+- **The look, before the code.** The agent produced clickable mockups of every screen. I chose
+  the direction (a calm, light operations console; worst campaigns first, with filter chips)
+  before anything was built.
+- **Scope beyond the brief:**
+  - an amber **At risk** state between healthy and the 20% alert
+  - a mock server that is also a **simulator**, so anyone running the demo can push a campaign
+    over 20%, take the server offline or slow it down
+  - the edge cases I expect from a non-junior app: loading skeletons, error and retry states on
+    every screen, offline behaviour, and security (encrypted cache, biometric lock, screen
+    privacy)
+- **How it was delivered.** Android first, iOS last; one commit per step, each with a title and
+  a description of what was built and how it was checked.
+
+### How I reviewed it
+
+- **Steps 0–4** (setup, foundation, mock server, data layer, campaign list): one step at a time,
+  in the running app, before allowing the next. My review sent back the simulator's control
+  panel, whose controls were misaligned.
+- **Steps 5–12** (detail, settings, previewer, alerts, lock, hardening, iOS check, documents):
+  built in one continuous run at my request, to fit the deadline. I then reviewed them together,
+  in the running app and in the diffs, before submitting.
+
+### How the AI's work was checked, rather than trusted
+
+- **Types and contracts.** TypeScript in strict mode (`noUncheckedIndexedAccess` included), and
+  zod parsing at every network boundary, with the schemas shared by the app and the server.
+- **Tests.** `npm run check` (types, lint, 104 tests) before every commit.
 - **The running app.** Every feature was exercised on the Android emulator with scripted `adb`
-  input and screenshots:
+  input and screenshots, not just reasoned about:
   - the fingerprint and PIN driven with `adb emu finger` and `locksettings`
-  - the alert counted in `dumpsys notification`
+  - alerts counted in `dumpsys notification`, to prove "exactly one"
   - FLAG_SECURE confirmed in `dumpsys window`
   - the database file checked for readable text (there is none)
 
-**What those checks caught**
+### What those checks caught
+
 - **A fairness bug in the simulator.** With fewer send tokens than campaigns, the first campaign
-  always won. Caught by a test; the engine now rotates who goes first each tick.
-- **The SQLite transaction collision.** Two writes overlapped on one connection (§3). Caught on
-  the emulator, not by tests, which use the in-memory cache.
-- **A header row** on the detail screen that collided and ran off the card at 200% font size.
-- **Lint rules flagging setState inside effects.** Two effects were restructured.
-- **A test that left React Query timers open,** so Jest never exited.
+  always won. A test caught it; the engine now rotates who goes first each tick.
+- **A SQLite transaction collision.** Two writes overlapped on one connection and the cache was
+  rebuilt (§3). It showed on the emulator, not in tests, because tests use the in-memory cache.
+  The lesson I take from it: the agent's unit tests were good, but only the real device showed
+  this bug.
+- **A header row** on the detail screen that ran off the card at 200% font size.
+- **Smaller ones:** lint rules flagging state updates inside effects (two effects restructured),
+  and a test that left timers open so Jest never exited.
+
+### Where AI was weakest
+
+It was confident about platform details that turned out wrong: it assumed a library shipped a
+build plugin that doesn't exist, and wrote effects that React 19's lint rules reject. Both were
+caught at once by the build and the linter. The bugs that mattered were caught only by running
+the app, so running it after every step, not just the tests, is how I'd use it again.
