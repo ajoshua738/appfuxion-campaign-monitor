@@ -1,56 +1,149 @@
-# Welcome to your Expo app 👋
+# Campaign Monitor
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A React Native app for the operations team of a multi-tenant notification platform. It watches
+campaigns as they send, warns when one starts failing, and keeps tenant data behind a fingerprint.
 
-## Get started
+This repository is my answer to **Part 2 (Mobile)** of the Appfuxion take-home, together with
+[`ENGINEERING_NOTES.md`](ENGINEERING_NOTES.md) (Part 0) and the system design document,
+[`docs/System-Design.docx`](docs/System-Design.docx) (Part 5; also as
+[PDF](docs/System-Design.pdf)). It comes with a **mock Campaign Service** that also works as a
+simulator, so you can make a campaign fail on purpose and watch the app react.
 
-1. Install dependencies
+| Live dashboard | Campaign detail | Notification preview | Failure alert | Biometric lock |
+|---|---|---|---|---|
+| ![List](docs/screenshots/list.png) | ![Detail](docs/screenshots/detail.png) | ![Preview](docs/screenshots/preview.png) | ![Alert](docs/screenshots/alert.png) | ![Lock](docs/screenshots/lock.png) |
 
-   ```bash
-   npm install
-   ```
+## What it does
 
-2. Start the app
+| Brief | In the app |
+|---|---|
+| **F1 Real-time campaign health** | The list of active campaigns refreshes every 5 s and on pull-to-refresh. It shows Sent / Failed / Pending, worst first. Health is shown by colour, icon and word together: green Healthy, **amber At risk (15–20%, an addition)** and red High failure (over 20%). Filter chips carry counts. The detail screen shows the failure rate against the 15% and 20% lines, sending rate against the provider limit, retries and time left. |
+| **F2 Push notification previewer** | Title, body and image as Android or iOS draw them, collapsed or expanded, on a 320, 390 or 768 px screen (a tablet card stops at 480 px). It opens pre-filled from a Push campaign, or empty from the bell. |
+| **F3 Failure alerts** | A local notification when a campaign goes **above 20%**. It is sent once per crossing and re-arms only after the rate falls back **below 18%**, so a rate hovering at 20% can't spam. Tapping it opens the campaign. |
+| **F3 Biometric lock** | The app is covered until the fingerprint or the device PIN is accepted. It locks again after a chosen time in the background, and asks for a screen lock if the phone has none. It is also blank in recent apps, and screenshots are blocked. |
+| **Networking** | axios with a 10 s timeout. Every response is parsed with **zod** schemas shared with the server. Every failure becomes one typed error (offline, unreachable, timeout, server, unauthorized…), and each has its own message. |
+| **Architecture** | **MVVM:** screen → ViewModel hook → repository → API / cache. TanStack Query holds server state; the rules are pure functions with unit tests. |
+| **Offline** | The last campaign list is saved in **SQLite, encrypted with SQLCipher**. The key is in the Android Keystore. The app opens with no signal and says how old the data is. |
 
-   ```bash
-   npx expo start
-   ```
+## Run it
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+You need **Node 22+**, **JDK 17**, and **Android Studio** with an emulator (API 33+; tested on
+API 36). The app uses native modules (SQLCipher, biometrics, notifications), so it runs as an
+Expo **development build**, not in Expo Go.
 
 ```bash
-npm run reset-project
+git clone https://github.com/ajoshua738/appfuxion-campaign-monitor.git
+cd appfuxion-campaign-monitor
+npm install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+**1. Start the mock Campaign Service** (in its own terminal):
 
-### Other setup steps
+```bash
+npm run mock
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+It listens on port 4000 and prints its addresses. The control panel is at
+<http://localhost:4000/admin>.
 
-## Learn more
+**2. Build and start the app** on a running emulator (the first build takes a few minutes):
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm run android
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+The emulator reaches your computer as `10.0.2.2`, which is the default server address. On a
+real phone on the same Wi-Fi, open **Settings** in the app and set the address to
+`http://<your computer's LAN IP>:4000`, then tap **Test connection**.
 
-## Join the community
+**3. Give the emulator a screen lock**, otherwise the app says "Set up a screen lock first".
+A PIN is enough:
 
-Join our community of developers creating universal apps.
+```bash
+adb shell locksettings set-pin 1234
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+To use a fingerprint, enrol one in the emulator's **Settings › Security › Fingerprint**. Each
+time it asks you to touch the sensor, run:
+
+```bash
+adb -e emu finger touch 1
+```
+
+Run the same command to unlock the app with that fingerprint.
+
+### Checks
+
+```bash
+npm run check
+```
+
+That runs the TypeScript compiler (app and server), ESLint and 104 Jest tests.
+
+## Demo script
+
+The simulator panel drives everything the app shows:
+
+![Simulator](docs/screenshots/simulator.png)
+
+1. **Open the app** and unlock it. The list shows six campaigns: two red, one amber, two green
+   and one scheduled. Pull to refresh.
+2. **Failure alert:** in the panel, set **Speed** to 30× and drag **Policy renewal reminder's**
+   bad-recipients slider to 45%. Within about a minute it goes from amber to red, and one
+   notification arrives: "High failure: Policy renewal reminder". Tap it to open the campaign,
+   which now says when the alert was sent.
+3. **Offline:** turn on **Server offline** in the panel, or put the emulator in airplane mode.
+   The list keeps the saved data and a banner says how old it is. Turn it off again: the list
+   goes live by itself. **Response delay 12 s** shows the timeout path; **Server errors** shows
+   the retry banner.
+4. **Previewer:** open **Flight delay notice** and tap **Preview notification**. Switch
+   Android / iOS, Collapsed / Expanded and Small / Phone / Tablet; edit the text and watch it cut
+   off where a real notification would.
+5. **Lock:** leave the app for over 30 s (or pick **Immediately** in Settings) and come back. It
+   asks for the fingerprint again. Open recent apps: the app is blank.
+6. **Cold start offline:** stop the mock server, close the app fully, and open it again. It
+   opens on the encrypted saved copy, marked offline.
+
+**Reset demo** puts the six campaigns back. **New campaign** at the bottom of the panel makes
+any campaign you want, including one that fails from the start.
+
+## Project layout
+
+```
+src/
+  app/                 Screens (expo-router: one file per route)
+    index.tsx            campaign list (Feature 1)
+    campaign/[id].tsx    campaign detail
+    preview.tsx          notification previewer (Feature 2)
+    settings.tsx
+    _layout.tsx          root: lock gate, data layer, error boundary
+  features/
+    campaigns/         list and detail ViewModels, their pure state functions, components
+    preview/           previewer ViewModel, layout rules, notification mock
+    alerts/            crossing rule, watcher, alert store, notifications (Feature 3)
+    lock/              lock gate, biometric flow, relock policy (Feature 3)
+    settings/          persisted settings store, permission hook, ViewModel
+  data/                API client, zod schemas, errors, SQLite cache, repository, React Query
+  lib/                 health thresholds, formatting
+  ui/                  design tokens and shared components
+mock-server/           Fastify mock Campaign Service + simulation engine + control panel
+docs/                  system design (Part 5: .docx + PDF), diagrams, screenshots
+```
+
+Android terms, for readers coming from Kotlin:
+
+| Here | Android equivalent |
+|---|---|
+| ViewModel hook (`useCampaignListViewModel`) | `ViewModel` exposing `StateFlow` |
+| TanStack Query | Repository + a polling `Flow`, with caching, retry and lifecycle-aware pausing |
+| axios + zod | Retrofit + Moshi/kotlinx.serialization |
+| expo-sqlite (SQLCipher) | Room with SQLCipher |
+| expo-secure-store | EncryptedSharedPreferences / Keystore |
+| zustand `persist` | DataStore |
+| expo-local-authentication | BiometricPrompt |
+
+## How it was built
+
+Built with Claude Code (AI). The plan, the decisions and how the work was checked are in
+[`PLAN.md`](PLAN.md) and [`ENGINEERING_NOTES.md`](ENGINEERING_NOTES.md#6-ai-assistance). Each
+commit is one step, and each says what was checked on the emulator.

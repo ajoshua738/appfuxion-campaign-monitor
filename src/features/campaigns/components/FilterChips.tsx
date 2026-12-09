@@ -32,6 +32,8 @@ export function FilterChips({ selected, counts, onSelect }: Props) {
           <Pressable
             key={key}
             onPress={() => onSelect(key)}
+            // Drawn 36 tall; touchable to 44.
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${label}, ${counts[key]}`}

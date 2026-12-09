@@ -124,6 +124,7 @@ export default function SettingsScreen() {
                   <Pressable
                     key={seconds}
                     onPress={() => vm.setLockTimeout(seconds)}
+                    hitSlop={{ top: 4, bottom: 4 }}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
                     style={[styles.choice, on && styles.choiceOn]}

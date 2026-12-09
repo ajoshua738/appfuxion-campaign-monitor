@@ -435,11 +435,22 @@ Original plan:
 **Done when:** a full demo run with the simulator shows no crashes or warnings, and every
 check passes.
 
-### Step 11: iOS check (if time)
+### Step 11: iOS check (if time) ⏭ skipped (Android only, at the owner's request)
 - `npx expo run:ios` on the simulator; fix platform differences (Face ID usage text,
   notification permissions, safe areas).
 
-### Step 12: Documents and submission
+### Step 12: Documents and submission ✅ done (Tue 9 Dec)
+
+As built:
+- `README.md`: what it does against the brief, how to run it (mock server, dev build, screen
+  lock), the demo script, layout, and an Android glossary. Screenshots in `docs/screenshots/`.
+- `ENGINEERING_NOTES.md`: the six Part 0 sections, with the AI-use section stating exactly
+  what was reviewed step by step and what was built in one run.
+- `docs/System-Design.docx` (+ PDF): 11 pages, two diagrams on landscape pages (sources in
+  `docs/diagrams/`), covering every Part 5 heading plus a mobile section.
+- Left for the owner: read the AI-use section and add their own review, then submit.
+
+Original plan:
 - **README:** what it is, prerequisites, how to run the mock server + app, the demo script
   (which simulator buttons show which feature), screenshots.
 - **`ENGINEERING_NOTES.md` (Part 0):**
