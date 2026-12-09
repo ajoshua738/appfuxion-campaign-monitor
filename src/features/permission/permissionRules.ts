@@ -25,10 +25,13 @@ export function shouldAskAtLaunch(status: PermissionStatus): boolean {
 }
 
 /**
- * Which of our dialogs follows a request.
- * - Android showed nothing (blocked before and after): "open settings".
- * - A first refusal: "why", once. A refusal from that dialog, or one that leaves Android unable to
- *   ask again, just closes; the list keeps its reminder and the next cold start asks again.
+ * Which of our dialogs follows a request. Every refusal of the launch prompt is explained once:
+ * - Android can still ask: "why", with one more try.
+ * - Android can't any more: "open settings". That includes a single "Don't allow" after the
+ *   person switched notifications off in system settings, which Android counts as the first.
+ * - Android showed nothing (blocked before and after): "open settings", wherever it came from.
+ * A refusal from our own dialog or the list's "Turn on" just closes: the person has said no twice
+ * in a row, the list keeps its reminder, and the next cold start asks again.
  */
 export function afterPrompt(
   before: PermissionStatus,
@@ -36,6 +39,7 @@ export function afterPrompt(
   fromWhy: boolean,
 ): PermissionDialog {
   if (after === 'allowed') return 'none';
-  if (after === 'blocked') return before === 'blocked' ? 'settings' : 'none';
-  return fromWhy ? 'none' : 'why';
+  if (before === 'blocked' && after === 'blocked') return 'settings';
+  if (fromWhy) return 'none';
+  return after === 'ask' ? 'why' : 'settings';
 }

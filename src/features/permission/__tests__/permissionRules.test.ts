@@ -19,10 +19,17 @@ describe('notification permission rules', () => {
     expect(afterPrompt('ask', 'ask', true)).toBe('none');
   });
 
-  it('sends to settings only when Android showed nothing, not right after a refusal', () => {
+  it('sends to settings when Android showed nothing', () => {
     expect(afterPrompt('blocked', 'blocked', false)).toBe('settings');
     expect(afterPrompt('blocked', 'blocked', true)).toBe('settings');
-    expect(afterPrompt('ask', 'blocked', false)).toBe('none');
+  });
+
+  it('explains a launch refusal that Android made permanent, e.g. after a switch-off in settings', () => {
+    expect(afterPrompt('ask', 'blocked', false)).toBe('settings');
+  });
+
+  it('closes after a second refusal in a row, from our dialog or the list', () => {
+    expect(afterPrompt('ask', 'blocked', true)).toBe('none');
   });
 
   it('closes everything once allowed', () => {

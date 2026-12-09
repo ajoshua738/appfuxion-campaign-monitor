@@ -97,7 +97,7 @@ apps" blurs the app-switcher snapshot and blocks screen capture.
 npm run check
 ```
 
-That runs the TypeScript compiler (app and server), ESLint and 102 Jest tests.
+That runs the TypeScript compiler (app and server), ESLint and 104 Jest tests.
 
 ## Demo script
 

@@ -133,7 +133,7 @@ or both.
 | **App restarted after alerting** | Alert state is in SQLite, so the same crossing doesn't alert again. |
 | **Posting the notification fails** | It isn't marked as sent, so the next poll tries again. |
 | **Notification permission not granted yet** | *Found on iOS:* the system dropped the alert silently and the app recorded it as sent, so it would never fire after permission was given. The app now checks permission first and holds the alert; it fires on the first poll after "Allow". |
-| **Notification permission denied** (Android 13+, iOS) | Alerts are the point of the app, so there is no alerts switch and no dismissable prompt. After the first unlock of each cold start (not every return from the background), the app shows Android's prompt. A first refusal gets a dialog saying why it's needed, with one more try. Once Android won't show its prompt (two refusals on Android 11+, one on iOS), the dialog says so and **Open settings** goes straight to the app's notification page. Until notifications are on, the list shows a reminder that can't be dismissed, and Settings shows **Turn on**. Coming back with them on clears both by itself. expo-notifications caches "can't ask again" from the last refusal, and that goes stale if the person allows and later disallows in Settings, so the app always tries the prompt first: when Android won't show it, the answer comes back at once and the settings dialog follows. |
+| **Notification permission denied** (Android 13+, iOS) | Alerts are the point of the app, so there is no alerts switch and no dismissable prompt. After the first unlock of each cold start (not every return from the background), the app shows Android's prompt. Every refusal of that prompt is explained once: while Android can still ask, a dialog says why it's needed and offers one more try; once it can't (two refusals on Android 11+, one on iOS, and switching notifications off in system settings counts as one), the dialog says so and **Open settings** goes straight to the app's notification page. Until notifications are on, the list shows a reminder that can't be dismissed, and Settings shows **Turn on**. Coming back with them on clears both by itself. expo-notifications caches "can't ask again" from the last refusal, and that goes stale if the person allows and later disallows in Settings, so the app always tries the prompt first: when Android won't show it, the answer comes back at once and the settings dialog follows. |
 | **Phone has no screen lock** | "Set up a screen lock first", with Open security settings and Check again. The app does not open. |
 | **Fingerprint not recognised, lockout, prompt closed** | The system prompt handles retries. A lockout points to the PIN. Closing the prompt leaves the lock screen with an Unlock button and no error. |
 | **The unlock prompt itself throws** | The app stays locked and says the prompt couldn't be shown. A broken prompt can never open the app. |
@@ -170,7 +170,7 @@ or both.
   Android was tested end to end.
 - **The previewer is an approximation.** It follows stock Android and iOS layouts; OEM skins
   (Samsung One UI, MIUI) differ.
-- **Testing:** 102 unit and component tests, plus scripted checks on the emulator. There are no
+- **Testing:** 104 unit and component tests, plus scripted checks on the emulator. There are no
   end-to-end tests (Maestro), and no tests on physical devices.
 
 ---
@@ -250,7 +250,7 @@ in Android terms as we went; that mapping is the table at the end of the README.
 
 - **Types and contracts.** TypeScript in strict mode (`noUncheckedIndexedAccess` included), and
   zod parsing at every network boundary, with the schemas shared by the app and the server.
-- **Tests.** `npm run check` (types, lint, 102 tests) before every commit.
+- **Tests.** `npm run check` (types, lint, 104 tests) before every commit.
 - **The running app.** Every feature was exercised on the Android emulator with scripted `adb`
   input and screenshots, then on the iOS simulator, not just reasoned about:
   - the fingerprint and PIN driven with `adb emu finger` and `locksettings`
