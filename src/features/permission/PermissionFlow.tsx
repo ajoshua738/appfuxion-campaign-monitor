@@ -54,7 +54,7 @@ function WhyDialog({ onClose }: { onClose: () => void }) {
         Failure alerts need notifications
       </AppText>
       <AppText color={colors.inkSoft}>
-        {`When a campaign's failures pass ${HIGH_FAILURE_THRESHOLD * 100}%, this phone alerts you, even with the app closed. Without notifications you'd only find out by opening the app.`}
+        {`When a campaign's failures pass ${HIGH_FAILURE_THRESHOLD * 100}%, this phone alerts you with a notification, whichever screen you're on. Without notifications you'd have to spot it on the list yourself.`}
       </AppText>
       <View style={styles.buttons}>
         <Button
@@ -76,7 +76,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
     'Tap Open settings',
     android
       ? 'Turn on All Campaign Monitor notifications'
-      : 'Tap Notifications, then turn on Allow Notifications',
+      : 'Turn on Allow Notifications (if Settings opens at the top: Apps › Campaign Monitor › Notifications)',
     'Come back. The app notices by itself.',
   ];
   return (

@@ -133,13 +133,13 @@ Every step ends the same way: `npx tsc --noEmit`, `npx expo lint` and the tests 
 change is checked on the Android emulator (screenshot where it shows); it's committed; and we
 stop for your review before the next step.
 
-### Step 0: Setup ✅ done (Mon 8 Dec)
+### Step 0: Setup ✅ done (Tue 8 Dec)
 - Toolchain checked; watchman and CocoaPods installed.
 - Expo app scaffolded; template build runs on the emulator.
 - Repo-only git identity; pushed to `github.com/ajoshua738/appfuxion-campaign-monitor`.
 - `CLAUDE.md` working rules; UI mockups on the canvas.
 
-### Step 1: Project foundation ✅ done (Mon 8 Dec)
+### Step 1: Project foundation ✅ done (Tue 8 Dec)
 - Clear out the template screens (`npm run reset-project`); rename the app id to
   `com.ajoshua.campaignmonitor` and the display name to "Campaign Monitor".
 - TypeScript strict, path alias `@/`, ESLint + Prettier, Jest (jest-expo) with one smoke test.
@@ -150,7 +150,7 @@ stop for your review before the next step.
 **Done when:** the app opens to a blank "Campaigns" screen in the right fonts and colours,
 and typecheck, lint and tests pass.
 
-### Step 2: API contract + mock server (the simulator) ✅ done (Mon 8 Dec)
+### Step 2: API contract + mock server (the simulator) ✅ done (Tue 8 Dec)
 
 As built:
 - `src/data/schemas.ts` also has `etaSeconds` and `completedAt`. `pendingCount` = total −
@@ -190,7 +190,7 @@ Original plan:
 **Done when:** `npm run mock` starts it, `curl` returns campaigns that change over time, and
 the admin page can push a campaign over 20%.
 
-### Step 3: Data layer (networking, offline, state) ✅ done (Mon 8 Dec)
+### Step 3: Data layer (networking, offline, state) ✅ done (Tue 8 Dec)
 
 As built:
 - **Offline-first through React Query:**
@@ -231,7 +231,7 @@ Original plan:
 **Done when:** unit tests cover the health maths, error mapping and the repository's
 fallback; a temporary debug log shows campaigns arriving and being cached.
 
-### Step 4: Feature 1, campaign list ✅ done (Mon 8 Dec)
+### Step 4: Feature 1, campaign list ✅ done (Tue 8 Dec)
 
 As built:
 - **The contract gained `scheduledFor`.** Scheduled campaigns show a grey "Scheduled" chip
@@ -246,6 +246,7 @@ As built:
     while it works
 - **Errors with nothing saved** get a full screen with Try again (busy while it runs) and
   "Check server settings". Wording depends on the error kind: offline, API key, or server.
+  *(Changed later: "Check server settings" is gone with the editable server; see step 6.)*
 - **The skeleton pulses** rather than sweeping (no gradient library), and stays still with
   reduced motion.
 - Shared UI added in `src/ui/`: `Icon` (react-native-svg, the mockup shapes), `Button`
@@ -266,7 +267,7 @@ Original plan:
 **Done when:** every list state in the mockups can be produced by the simulator (offline, slow,
 errors, empty, a campaign going amber then red).
 
-### Step 5: Campaign detail ✅ done (Tue 9 Dec)
+### Step 5: Campaign detail ✅ done (Wed 9 Dec)
 
 As built:
 - `features/campaigns/detailState.ts` (pure, tested): loading / error / notFound / ready.
@@ -288,12 +289,14 @@ Original plan:
 
 **Done when:** it matches the mockup, and a deep link `campaignmonitor://campaign/<id>` opens it.
 
-### Step 6: Settings + app state ✅ done (Tue 9 Dec)
+### Step 6: Settings + app state ✅ done (Wed 9 Dec)
 
-> **Changed later (Wed 10 Dec):** the server address and API key are no longer editable in
+> **Changed later (Wed 9 Dec):** the server address and API key are no longer editable in
 > Settings. They come from a git-ignored `.env` (template: `.env.example`), and Settings shows
 > the address read-only under About. An editable address let anyone holding the phone redirect
-> it, and the key with it.
+> it, and the key with it. The alerts on/off switch and the "At risk from" row are gone too:
+> alerts are always on, and Settings shows only whether notifications are allowed. Settings is
+> now Notifications, Security & data, and About.
 
 As built:
 - `features/settings/settingsStore.ts`: zustand `persist` on `expo-sqlite/kv-store`, holding
@@ -316,7 +319,7 @@ Original plan:
 
 **Done when:** changing the server URL switches the data source without restarting the app.
 
-### Step 7: Feature 2, push notification previewer ✅ done (Tue 9 Dec)
+### Step 7: Feature 2, push notification previewer ✅ done (Wed 9 Dec)
 
 As built:
 - `features/preview/previewSpec.ts` (pure, tested) decides lines shown, picture size and card
@@ -338,7 +341,7 @@ Original plan:
 **Done when:** all 12 combinations render correctly, and long text truncates the way real
 notifications do.
 
-### Step 8: Feature 3a, failure alerts ✅ done (Tue 9 Dec)
+### Step 8: Feature 3a, failure alerts ✅ done (Wed 9 Dec)
 
 As built:
 - `features/alerts/alertRules.ts` (pure, tested): alert above 20%; **re-arm below 18%, not
@@ -354,6 +357,12 @@ As built:
   is asked on the list with "Allow alerts / Not now" (or "Open settings" once blocked).
 - Tapping opens the campaign, from a cold start too; the detail screen says "Failure alert
   sent at …".
+
+> **Changed later (Wed 9 Dec):** permission is now asked with Android's prompt after the first
+> unlock of each cold start; a refusal gets a "why it's needed" dialog, or "Notifications are
+> turned off" with Open settings once Android won't ask; the list keeps a reminder that can't
+> be dismissed (`features/permission/`). An alert tap now opens the list with the campaign on
+> top, so Back returns to the list.
 - Verified: pushed "Policy renewal reminder" to 45% bad recipients, which gave exactly one
   notification at 20.1%, none on later polls, and none after a restart. The tap opened it.
 - Not done: background checks while the app is closed (see Part 5: server push is the real
@@ -372,7 +381,7 @@ Original plan:
 **Done when:** using the simulator to push a campaign over 20% gives exactly one notification;
 tapping it opens the campaign.
 
-### Step 9: Feature 3b, biometric lock + screen privacy ✅ done (Tue 9 Dec)
+### Step 9: Feature 3b, biometric lock + screen privacy ✅ done (Wed 9 Dec)
 
 As built:
 - `features/lock/LockGate.tsx` covers the app with an opaque lock screen and hides the app
@@ -404,7 +413,7 @@ Original plan:
 **Done when:** tested on the emulator with an enrolled fingerprint (`adb -e emu finger touch
 1`) and with none enrolled.
 
-### Step 10: Hardening and quality ✅ done (Tue 9 Dec)
+### Step 10: Hardening and quality ✅ done (Wed 9 Dec)
 
 As built:
 - **Error boundary:** a root `ErrorBoundary` in `_layout.tsx` shows "Something went wrong"
@@ -415,7 +424,7 @@ As built:
 - **Promises that could reject unhandled:** each now has a catch and a message:
   - unlock prompt: stays locked and says so
   - notification permission and opening system settings
-  - saving the API key: nothing is half-saved
+  - saving the API key: nothing is half-saved *(gone later: the key is build config now)*
   - clearing the offline copy
 - **Accessibility:** checked at Android font scale 2.0 on the list, detail and settings. One
   real clip, the failure-rate header row, now wraps. The filter chips scroll sideways.
@@ -440,7 +449,7 @@ Original plan:
 **Done when:** a full demo run with the simulator shows no crashes or warnings, and every
 check passes.
 
-### Step 11: iOS check (if time) ✅ done (Wed 10 Dec, simulator)
+### Step 11: iOS check (if time) ✅ done (Wed 9 Dec, simulator)
 
 As built:
 - Ran on an iPhone 17 simulator (iOS 26.2). Checked:
@@ -461,11 +470,11 @@ Original plan:
 - `npx expo run:ios` on the simulator; fix platform differences (Face ID usage text,
   notification permissions, safe areas).
 
-### Step 12: Documents and submission ✅ done (Tue 9 Dec)
+### Step 12: Documents and submission ✅ done (Wed 9 Dec)
 
 As built:
 - `README.md`: what it does against the brief, how to run it (mock server, dev build, screen
-  lock), the demo script, layout, and an Android glossary. Screenshots in `docs/screenshots/`.
+  lock), the demo script and layout. (An Android glossary was there at first, later removed.) Screenshots in `docs/screenshots/`.
 - `ENGINEERING_NOTES.md`: the six Part 0 sections, with the AI-use section stating exactly
   what was reviewed step by step and what was built in one run.
 - `docs/System-Design.docx` (+ PDF): 11 pages, two diagrams on landscape pages (sources in
@@ -500,21 +509,21 @@ Original plan:
 
 | When | Steps |
 |---|---|
-| Mon 8 Dec (rest of day) | 1, 2, 3 |
-| Tue 9 Dec | 4, 5, 6, 7, 8, 9 |
-| Wed 10 Dec | 10, 11, 12; submit by 20:00 (hard limit 23:59) |
+| Tue 8 Dec (rest of day) | 1, 2, 3 |
+| Wed 9 Dec | 4, 5, 6, 7, 8, 9 |
+| Thu 10 Dec | 10, 11, 12; submit by 20:00 (hard limit 23:59) |
 
 **If we fall behind, cut in this order:** iOS check (11) → Maestro tests → background alert
 task → hosted server/APK release → tablet width in the previewer. Never cut: Part 0 notes,
 Part 5 document, the three features, the error/loading/offline states.
 
-## 5. Demo script (filled in during step 12)
+## 5. Demo script (filled in during step 12; the README's demo script is the current one)
 
 1. Start the mock server and the app; unlock with the fingerprint.
-2. List shows 5 campaigns; pull to refresh.
+2. List shows 6 campaigns; pull to refresh.
 3. Admin panel: set speed to 100× and push "Policy renewal reminder" (amber) to 45% bad
-   recipients → it goes red within about 30 s → alert notification → tap → detail.
-4. Admin panel: API offline → offline banner over cached data → back online → live again.
+   recipients → it goes red within about a minute → alert notification → tap → detail.
+4. Admin panel: Server offline → offline banner over cached data → back online → live again.
 5. Detail → Preview notification → switch platform, state and width.
 6. Background the app for 30 s → it asks for the fingerprint again.
 

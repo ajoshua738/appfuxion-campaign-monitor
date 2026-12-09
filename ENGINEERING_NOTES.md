@@ -32,7 +32,7 @@ Screen (src/app/*)                 renders state, forwards taps; no logic
 
 This is **MVVM**, with React hooks as the ViewModels. The rules that decide what a screen shows
 are **pure functions** with no React and no I/O: what the list shows, when to alert, when to
-relock, how a notification lays out. That makes them easy to test with plain unit tests: 98
+relock, how a notification lays out. That makes them easy to test with plain unit tests: 104
 tests run in a few seconds, and most of them exercise these functions.
 
 ### Decisions
@@ -40,7 +40,7 @@ tests run in a few seconds, and most of them exercise these functions.
 | Decision | Why | What it costs / the alternative |
 |---|---|---|
 | **React Native with Expo, as a development build** | The brief prefers React Native. Expo gives maintained native modules for everything Part 2 needs (SQLCipher, biometrics, notifications, secure storage, FLAG_SECURE). The `android/` folder is generated from `app.json` and not committed, so native setup is code-reviewed config. | It can't run in Expo Go, so reviewers build once (a few minutes). Native code is a config plugin away rather than hand-edited. |
-| **TanStack Query for server state; zustand only for preferences** | The data is server data. Polling, retry with backoff, stale-while-error, deduplication, and pausing in the background or offline (wired to `AppState` and NetInfo) are its core features, so none of it is hand-written. One cache feeds every screen, so a detail screen never refetches what the list already has. | A second state library for the handful of local preferences. Redux would hold both, with more code and no gain here. |
+| **TanStack Query for server state; zustand for small local state (preferences, notification permission)** | The data is server data. Polling, retry with backoff, stale-while-error, deduplication, and pausing in the background or offline (wired to `AppState` and NetInfo) are its core features, so none of it is hand-written. One cache feeds every screen, so a detail screen never refetches what the list already has. | A second state library for a handful of local values. Redux would hold both, with more code and no gain here. |
 | **Polling every 5 s, not a socket** | The brief's Campaign Service is request/response. Polling is simple to reason about, needs nothing new on the server, and stops when the app is in the background. | Up to 5 s of delay, and requests while the screen is open. Part 5 replaces it with server push (§5). |
 | **zod schemas shared by the app and the mock server** | It is the `Codable` of this stack: a response is parsed, not trusted. The server is type-checked against the same file, so the two cannot drift apart. A contract break shows as "the server sent data the app can't read" rather than as `undefined` deep in a component. | A runtime parse on every response. It is negligible at these sizes. |
 | **One typed error (`AppError`) with a `retryable` flag** | Each failure gets its own message and its own retry rule. Timeouts, 5xx and unreachable are retried with backoff (1, 2, 4 s; three tries). A wrong key, a 404 or a contract break are never retried, because retrying can't fix them. | — |
@@ -165,9 +165,12 @@ or both.
 - **Plain HTTP in development.** Debug builds allow cleartext for the local mock. Release builds
   block it (Android's default), so they need HTTPS. There is no certificate pinning.
 - **iOS was checked on the simulator, not a device.** The lock (Face ID and passcode), list,
-  detail, previewer, alerts and deep links ran on an iPhone 17 simulator (iOS 26.2). Tapping
-  the notification itself was not confirmed on iOS: the simulator's lock screen got in the way.
-  Android was tested end to end.
+  detail, previewer, alerts, deep links and the notification permission flow ran on an
+  iPhone 17 simulator (iOS 26.2). Two things were not confirmed there: tapping the notification
+  (the simulator's lock screen doesn't pass the tap through), and **Open settings** landing on
+  the app's own notification page (Apple's link, but the simulator opened Settings at the top
+  and didn't list the app; the dialog's steps say where to go in that case). Android was tested
+  end to end.
 - **The previewer is an approximation.** It follows stock Android and iOS layouts; OEM skins
   (Samsung One UI, MIUI) differ.
 - **Testing:** 104 unit and component tests, plus scripted checks on the emulator. There are no
@@ -218,7 +221,7 @@ these documents were written by Claude Code (Anthropic's coding agent), working 
 direction. My background is native Android in Kotlin (MVVM, coroutines, Room, Retrofit). The
 brief prefers React Native, which I had not shipped before, so I treated the agent as a senior
 pair who writes the code while I own the decisions and the review. I had it explain each choice
-in Android terms as we went; that mapping is the table at the end of the README.
+in Android terms as we went.
 
 ### What I decided
 
@@ -245,6 +248,12 @@ in Android terms as we went; that mapping is the table at the end of the README.
 - **Steps 5–12** (detail, settings, previewer, alerts, lock, hardening, iOS check, documents):
   built in one continuous run at my request, to fit the deadline. I then reviewed them together,
   in the running app and in the diffs, before submitting.
+- **What that review changed.** Using the app myself, I sent back: a server address and API key
+  that anyone holding the phone could edit (now build config in a git-ignored `.env`); an
+  alerts on/off switch for an app whose point is alerts (removed); a dismissable permission
+  prompt (replaced by the ask / explain / open-settings flow in §3); an alert tap that stacked
+  campaigns so Back skipped the list; and a "Fail campaign" control in the simulator that no
+  real tenant has. Each went back as its own commit.
 
 ### How the AI's work was checked, rather than trusted
 

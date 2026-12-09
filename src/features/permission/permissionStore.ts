@@ -70,11 +70,17 @@ export const usePermission = create<PermissionState>((set, get) => ({
     set({ dialog: 'none' });
     const pkg = Constants.expoConfig?.android?.package;
     try {
-      if (Platform.OS !== 'android' || !pkg) throw new Error('no notification page');
       // Straight to this app's notification page, one tap from the switch.
-      await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
-        { key: 'android.provider.extra.APP_PACKAGE', value: pkg },
-      ]);
+      if (Platform.OS === 'ios') {
+        // UIApplication.openNotificationSettingsURLString (iOS 16+).
+        await Linking.openURL('app-settings:notifications');
+      } else if (pkg) {
+        await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
+          { key: 'android.provider.extra.APP_PACKAGE', value: pkg },
+        ]);
+      } else {
+        throw new Error('no notification page');
+      }
     } catch {
       await Linking.openSettings().catch(() => undefined);
     }
