@@ -311,7 +311,19 @@ Original plan:
 
 **Done when:** changing the server URL switches the data source without restarting the app.
 
-### Step 7: Feature 2, push notification previewer
+### Step 7: Feature 2, push notification previewer ✅ done (Tue 9 Dec)
+
+As built:
+- `features/preview/previewSpec.ts` (pure, tested) decides lines shown, picture size and card
+  width for each platform × state × width; `NotificationMock` draws it.
+- The chosen device width is drawn true to size and scaled down when it is wider than the
+  phone (a 768 tablet shows at ~49%, with a note), so the 480 px card cap is visible.
+- Opens from a Push campaign's detail (pre-filled, with "Reset to the campaign's message")
+  or empty from the bell on the list.
+- Title 50 / body 240 character limits with counts; a bad image address is named; an image
+  that fails to load shows "Image couldn't load" in its place.
+
+Original plan:
 - Title / body / image fields with character counts, then a live preview.
 - Platform Android | iOS; Collapsed | Expanded; width Small 320 | Phone 390 | Tablet 768 (card
   capped at 480 on tablets); a hint saying how much text each state shows.

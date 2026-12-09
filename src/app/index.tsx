@@ -45,7 +45,11 @@ export default function CampaignListScreen() {
           subject="campaigns"
         />
       ) : null}
-      <ListHeader status={statusLine(vm)} onOpenSettings={openSettings}>
+      <ListHeader
+        status={statusLine(vm)}
+        onOpenSettings={openSettings}
+        onOpenPreview={() => router.push('/preview')}
+      >
         {vm.status === 'ready' ? (
           <FilterChips selected={vm.filter} counts={vm.counts} onSelect={vm.setFilter} />
         ) : null}

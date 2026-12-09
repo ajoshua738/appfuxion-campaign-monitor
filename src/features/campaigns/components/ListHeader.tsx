@@ -8,25 +8,36 @@ import { colors, spacing, touchTarget } from '@/ui/theme';
 interface Props {
   status: { text: string; tone: 'live' | 'idle' | 'loading' } | null;
   onOpenSettings: () => void;
+  onOpenPreview: () => void;
   children?: ReactNode;
 }
 
-/** Title, settings button, the live/not-live line, and whatever sits under it (filters). */
-export function ListHeader({ status, onOpenSettings, children }: Props) {
+/** Title, previewer and settings buttons, the live/not-live line, and whatever sits under it (filters). */
+export function ListHeader({ status, onOpenSettings, onOpenPreview, children }: Props) {
   return (
     <View style={styles.root}>
       <View style={styles.titleRow}>
         <AppText variant="title" accessibilityRole="header">
           Campaigns
         </AppText>
-        <Pressable
-          onPress={onOpenSettings}
-          accessibilityRole="button"
-          accessibilityLabel="Settings"
-          style={styles.iconButton}
-        >
-          <Icon name="settings" size={22} color={colors.inkSoft} strokeWidth={1.8} />
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable
+            onPress={onOpenPreview}
+            accessibilityRole="button"
+            accessibilityLabel="Notification previewer"
+            style={styles.iconButton}
+          >
+            <Icon name="bell" size={22} color={colors.inkSoft} strokeWidth={1.8} />
+          </Pressable>
+          <Pressable
+            onPress={onOpenSettings}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            style={styles.iconButton}
+          >
+            <Icon name="settings" size={22} color={colors.inkSoft} strokeWidth={1.8} />
+          </Pressable>
+        </View>
       </View>
       {status ? (
         <View style={styles.status} accessibilityLiveRegion="polite">
@@ -59,6 +70,7 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.lg,
     paddingRight: spacing.xs,
   },
+  actions: { flexDirection: 'row' },
   iconButton: {
     width: touchTarget,
     height: touchTarget,
