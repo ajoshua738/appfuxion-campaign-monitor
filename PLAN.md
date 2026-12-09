@@ -161,7 +161,7 @@ As built:
   - *bad recipients* (permanent, never retried)
 
   The panel's slider sets the bad-recipient share, which is how a demo pushes a campaign red.
-- **Simulated time runs 10× by default** (`SIM_SPEED`; the panel offers 1–60×). The
+- **Simulated time runs 10× by default** (`SIM_SPEED`; the panel offers 1×, 10× and 100×). The
   100/min limit is per simulated minute.
 - Run it with `npm run mock`. The panel is at `http://localhost:4000/admin`, the API key is
   `dev-campaign-monitor-key`, and the emulator reaches it at `http://10.0.2.2:4000`.
@@ -507,7 +507,7 @@ Part 5 document, the three features, the error/loading/offline states.
 
 1. Start the mock server and the app; unlock with the fingerprint.
 2. List shows 5 campaigns; pull to refresh.
-3. Admin panel: set speed to 30× and push "Policy renewal reminder" (amber) to 45% bad
+3. Admin panel: set speed to 100× and push "Policy renewal reminder" (amber) to 45% bad
    recipients → it goes red within about 30 s → alert notification → tap → detail.
 4. Admin panel: API offline → offline banner over cached data → back online → live again.
 5. Detail → Preview notification → switch platform, state and width.

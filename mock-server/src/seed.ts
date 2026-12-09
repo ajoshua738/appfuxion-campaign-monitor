@@ -59,7 +59,8 @@ export const DEMO_SCENARIO: NewCampaign[] = [
     name: 'Loyalty points expiry',
     channel: 'EMAIL',
     totalRecipients: 30_000,
-    startInSeconds: 10 * 60,
+    // Starts 5 real minutes after the server starts or the demo is reset.
+    startInSeconds: 5 * 60,
   },
 ];
 

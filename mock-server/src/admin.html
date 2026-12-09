@@ -196,6 +196,34 @@
         width: 120px;
         vertical-align: middle;
       }
+      /* A control with its label above and a one-line hint below. */
+      .field {
+        display: grid;
+        gap: 6px;
+        align-content: start;
+        max-width: 230px;
+      }
+      .field > .name {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .hint {
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--muted);
+      }
+      .intro {
+        margin: -4px 0 14px;
+        font-size: 13px;
+        color: var(--muted);
+        max-width: 760px;
+      }
+      .fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 20px;
+        align-items: flex-start;
+      }
       #error {
         display: none;
         padding: 12px 16px;
@@ -210,55 +238,95 @@
       <header>
         <div>
           <h1>Campaign simulator</h1>
-          <div class="muted">
-            Drives the mock Campaign Service the app reads. Changes show in the app within a few
-            seconds.
-          </div>
-        </div>
-        <div class="row">
-          <button id="pause">Pause</button>
-          <label
-            >Speed
-            <select id="speed">
-              <option value="1">1× real time</option>
-              <option value="10">10×</option>
-              <option value="30">30×</option>
-              <option value="60">60×</option>
-            </select>
-          </label>
-          <button class="primary" id="reset">Reset demo</button>
-          <button class="danger" id="clear">Remove all</button>
+          <p class="intro" style="margin: 6px 0 0">
+            This is a pretend Campaign Service. It "sends" each campaign's messages through
+            providers that allow 100 sends a minute per channel and fail now and then, retrying
+            like a real service would. The Campaign Monitor app reads this server every 5 seconds,
+            so anything you change here shows up in the app within a few seconds.
+          </p>
         </div>
       </header>
+
+      <section class="card">
+        <h2>Simulation</h2>
+        <div class="fields">
+          <div class="field">
+            <span class="name">Clock</span>
+            <button id="pause">Pause</button>
+            <span class="hint">Freezes all sending. The app stays live; the numbers stop.</span>
+          </div>
+          <label class="field">
+            <span class="name">Speed</span>
+            <select id="speed">
+              <option value="1">1× real time</option>
+              <option value="10">10× (default)</option>
+              <option value="100">100×</option>
+            </select>
+            <span class="hint"
+              >Simulated seconds per real second. Faster makes failure rates move sooner.</span
+            >
+          </label>
+          <div class="field">
+            <span class="name">Demo data</span>
+            <button class="primary" id="reset">Reset demo</button>
+            <span class="hint"
+              >Back to the 6 starting campaigns (new ids) and clears every fault and outage.</span
+            >
+          </div>
+          <div class="field">
+            <span class="name">Empty</span>
+            <button class="danger" id="clear">Remove all</button>
+            <span class="hint">Deletes every campaign, to show the app's empty state.</span>
+          </div>
+        </div>
+      </section>
 
       <div id="error" role="alert"></div>
 
       <div class="grid">
         <section class="card">
           <h2>App ↔ server faults</h2>
-          <div class="row">
-            <button id="offline">Server offline: off</button>
-            <label
-              >Response delay
+          <p class="intro">
+            Breaks the link between the app and this server. Sending carries on; only the app's
+            view of it suffers.
+          </p>
+          <div class="fields">
+            <div class="field">
+              <span class="name">Connection</span>
+              <button id="offline">Server offline: off</button>
+              <span class="hint"
+                >Drops every request. The app keeps its saved data under a "Couldn't refresh"
+                banner.</span
+              >
+            </div>
+            <label class="field">
+              <span class="name">Response delay</span>
               <select id="latency">
                 <option value="0">none</option>
                 <option value="1500">1.5 s</option>
                 <option value="4000">4 s</option>
                 <option value="12000">12 s (times out)</option>
               </select>
+              <span class="hint">Slows every reply. 12 s is past the app's 10 s timeout.</span>
             </label>
-            <label
-              >Server errors
+            <label class="field">
+              <span class="name">Server errors</span>
               <select id="errorRate">
                 <option value="0">none</option>
                 <option value="0.3">30% of requests</option>
                 <option value="1">every request</option>
               </select>
+              <span class="hint">Replies fail with 503. The app retries, then offers Retry.</span>
             </label>
           </div>
         </section>
         <section class="card">
           <h2>Provider outages</h2>
+          <p class="intro">
+            Click a channel to take its provider DOWN. Every send on that channel then errors, is
+            retried twice and counts as failed, so failure rates climb, campaigns turn red and the
+            app sends its alert.
+          </p>
           <div class="row" id="outages"></div>
           <div class="muted" id="transient" style="margin-top: 8px"></div>
         </section>
@@ -266,19 +334,27 @@
 
       <section class="card">
         <h2>Campaigns</h2>
+        <p class="intro">
+          <strong>Sent</strong> and <strong>Failed</strong> only go up. <strong>Pending</strong> is
+          everything not finished yet, including <strong>Retrying</strong> (waiting for another
+          attempt). <strong>Failure</strong> is failed ÷ (sent + failed), coloured like the app:
+          green under 15%, amber 15–20%, red over 20%. Drag <strong>Bad recipients</strong> to
+          change how many new sends fail for good; the failure rate follows gradually, because it
+          averages everything sent so far.
+        </p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Campaign</th>
-                <th>Status</th>
+                <th title="SCHEDULED until its start time, RUNNING while sending, COMPLETED when nothing is pending">Status</th>
                 <th>Sent</th>
                 <th>Failed</th>
                 <th>Pending</th>
                 <th>Retrying</th>
-                <th>Rate /min</th>
+                <th title="Sends per simulated minute. Each channel allows 100, shared between its running campaigns">Rate /min</th>
                 <th>Failure</th>
-                <th>Bad recipients</th>
+                <th title="Share of new sends that fail permanently (dead numbers, bad addresses). Never retried">Bad recipients</th>
                 <th></th>
               </tr>
             </thead>
@@ -289,6 +365,10 @@
 
       <section class="card">
         <h2>New campaign</h2>
+        <p class="intro">
+          Shows in the app as <strong>Scheduled</strong> straight away and starts sending after the
+          delay you set. Set bad recipients above 20% for one that will alert.
+        </p>
         <form id="create" class="row">
           <label
             >Tenant <input type="text" name="tenantName" value="Altair Airways" required
@@ -309,7 +389,8 @@
             >Bad recipients % <input type="number" name="bad" value="35" min="0" max="100"
           /></label>
           <label
-            >Starts in (s) <input type="number" name="startInSeconds" value="0" min="0"
+            >Starts in (min)
+            <input type="number" name="startInMinutes" value="5" min="0" step="0.5"
           /></label>
           <button class="primary" type="submit">Create</button>
         </form>
@@ -479,7 +560,7 @@
           channel: f.get('channel'),
           totalRecipients: Number(f.get('totalRecipients')),
           badRecipientRate: Number(f.get('bad')) / 100,
-          startInSeconds: Number(f.get('startInSeconds')),
+          startInSeconds: Math.round(Number(f.get('startInMinutes')) * 60),
         });
       });
 

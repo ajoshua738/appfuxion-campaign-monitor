@@ -101,7 +101,7 @@ The simulator panel drives everything the app shows:
 
 1. **Open the app** and unlock it. The list shows six campaigns: two red, one amber, two green
    and one scheduled. Pull to refresh.
-2. **Failure alert:** in the panel, set **Speed** to 30× and drag **Policy renewal reminder's**
+2. **Failure alert:** in the panel, set **Speed** to 100× and drag **Policy renewal reminder's**
    bad-recipients slider to 45%. Within about a minute it goes from amber to red, and one
    notification arrives: "High failure: Policy renewal reminder". Tap it to open the campaign,
    which now says when the alert was sent.
@@ -118,7 +118,11 @@ The simulator panel drives everything the app shows:
    opens on the encrypted saved copy, marked offline.
 
 **Reset demo** puts the six campaigns back. **New campaign** at the bottom of the panel makes
-any campaign you want, including one that fails from the start.
+any campaign you want. It shows in the app as Scheduled at once and starts sending after the
+delay you set (5 minutes by default; 0 starts it now). Give it bad recipients above 20% for one
+that alerts. The demo's own scheduled campaign, Loyalty points expiry, starts 5 minutes after the
+server starts or the demo is reset. Every control on the panel has a one-line explanation under
+it.
 
 ## Project layout
 
