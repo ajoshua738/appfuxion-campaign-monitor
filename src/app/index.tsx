@@ -7,6 +7,7 @@ import { DEFAULT_BASE_URL } from '@/data/config';
 import type { AppError } from '@/data/errors';
 import { CampaignCard } from '@/features/campaigns/components/CampaignCard';
 import { FilterChips } from '@/features/campaigns/components/FilterChips';
+import { FreshnessBanner } from '@/features/campaigns/components/FreshnessBanner';
 import { ListHeader } from '@/features/campaigns/components/ListHeader';
 import { ListSkeleton } from '@/features/campaigns/components/ListSkeleton';
 import type { ListFilter, ListItem } from '@/features/campaigns/listState';
@@ -14,10 +15,9 @@ import {
   useCampaignListViewModel,
   type CampaignListViewModel,
 } from '@/features/campaigns/useCampaignListViewModel';
-import { formatAgo, formatClock, formatTime } from '@/lib/format';
+import { formatClock } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
 import { AppText } from '@/ui/AppText';
-import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import type { IconName } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
@@ -35,7 +35,16 @@ export default function CampaignListScreen() {
 
   return (
     <Screen>
-      <FreshnessBanner vm={vm} now={now} />
+      {vm.status === 'ready' || vm.status === 'empty' ? (
+        <FreshnessBanner
+          freshness={vm.freshness}
+          updatedAt={vm.updatedAt}
+          now={now}
+          onRetry={vm.retry}
+          retrying={vm.isFetching}
+          subject="campaigns"
+        />
+      ) : null}
       <ListHeader status={statusLine(vm)} onOpenSettings={openSettings}>
         {vm.status === 'ready' ? (
           <FilterChips selected={vm.filter} counts={vm.counts} onSelect={vm.setFilter} />
@@ -90,33 +99,6 @@ function statusLine(vm: CampaignListViewModel) {
   const scheduled = vm.scheduledCount > 0 ? ` · ${vm.scheduledCount} scheduled` : '';
   const updated = vm.updatedAt ? `updated ${formatClock(vm.updatedAt)} · ` : '';
   return { text: `Live · ${updated}${vm.runningCount} active${scheduled}`, tone: 'live' as const };
-}
-
-/** Says how old the data is whenever it isn't live. */
-function FreshnessBanner({ vm, now }: { vm: CampaignListViewModel; now: number }) {
-  if (vm.status !== 'ready' && vm.status !== 'empty') return null;
-  if (!vm.updatedAt) return null;
-  const age = `${formatTime(vm.updatedAt)}, ${formatAgo(vm.updatedAt, now)}`;
-  if (vm.freshness.kind === 'offline') {
-    return (
-      <Banner
-        tone="dark"
-        icon="wifiOff"
-        message={`You're offline. Showing campaigns saved at ${age}.`}
-      />
-    );
-  }
-  if (vm.freshness.kind === 'stale') {
-    return (
-      <Banner
-        tone="warning"
-        icon="atRisk"
-        message={`Couldn't refresh: ${vm.freshness.error.message} Showing data from ${age}.`}
-        action={{ label: 'Retry', onPress: vm.retry, busy: vm.isFetching }}
-      />
-    );
-  }
-  return null;
 }
 
 const errorCopy: Partial<

@@ -266,7 +266,18 @@ Original plan:
 **Done when:** every list state in the mockups can be produced by the simulator (offline, slow,
 errors, empty, a campaign going amber then red).
 
-### Step 5: Campaign detail
+### Step 5: Campaign detail ✅ done (Tue 9 Dec)
+
+As built:
+- `features/campaigns/detailState.ts` (pure, tested): loading / error / notFound / ready.
+  A server 404 wins over an old saved copy.
+- The offline and stale banners are now one shared `FreshnessBanner`.
+- The failure bar's scale is 0–30%, with markers at 15% and 20% and a legend.
+- "Preview notification" shows only for Push campaigns.
+- This step also installed the native modules for steps 7–9 (expo-notifications,
+  expo-local-authentication, expo-screen-capture, expo-image), so the app was rebuilt once.
+
+Original plan:
 - `campaign/[id]` with its own polling:
   - header, status chip
   - failure-rate bar with the 15% and 20% markers

@@ -2,6 +2,8 @@ import { AppError } from '@/data/errors';
 import type { Campaign } from '@/data/schemas';
 import { failureRate, healthOf, sortWorstFirst, type Health } from '@/lib/health';
 
+import { freshnessOf, toAppError, type Freshness } from './freshness';
+
 export type ListFilter = 'all' | Health;
 
 export interface ListItem {
@@ -19,8 +21,7 @@ export interface ListItem {
  */
 export type ListStatus = 'loading' | 'error' | 'empty' | 'ready';
 
-/** How current the data on screen is. */
-export type Freshness = { kind: 'live' } | { kind: 'offline' } | { kind: 'stale'; error: AppError };
+export type { Freshness };
 
 export interface ListState {
   status: ListStatus;
@@ -42,12 +43,8 @@ interface Input {
 
 /** Everything the list screen shows, worked out from the query. Pure, so it's unit-tested. */
 export function deriveListState({ campaigns, error, isOnline, filter }: Input): ListState {
-  const appError = error ? (error instanceof AppError ? error : new AppError('unknown')) : null;
-  const freshness: Freshness = !isOnline
-    ? { kind: 'offline' }
-    : appError
-      ? { kind: 'stale', error: appError }
-      : { kind: 'live' };
+  const appError = toAppError(error);
+  const freshness = freshnessOf(appError, isOnline);
 
   const running = sortWorstFirst((campaigns ?? []).filter((c) => c.status !== 'SCHEDULED'));
   const scheduled = (campaigns ?? [])

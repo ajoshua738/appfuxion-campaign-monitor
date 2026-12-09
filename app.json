@@ -80,8 +80,26 @@
           }
         }
       ],
-      ["expo-sqlite", { "useSQLCipher": true }],
-      "expo-secure-store"
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-secure-store",
+      "expo-image",
+      [
+        "expo-notifications",
+        {
+          "color": "#14171C"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Campaign Monitor uses Face ID to keep tenant data locked."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

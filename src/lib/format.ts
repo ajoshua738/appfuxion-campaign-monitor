@@ -30,6 +30,17 @@ export function formatTime(time: number): string {
   return new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+/** 24060 → "6 h 41 min", 720 → "12 min", 30 → "under a minute" */
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) return 'under a minute';
+  const totalMinutes = Math.round(seconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes} min`;
+  if (hours >= 48) return `${Math.round(hours / 24)} days`;
+  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
+}
+
 /** "just now", "3 min ago", "2 h ago" */
 export function formatAgo(time: number, now: number): string {
   const minutes = Math.floor((now - time) / 60_000);
