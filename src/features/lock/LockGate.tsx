@@ -1,5 +1,5 @@
 import * as ScreenCapture from 'expo-screen-capture';
-import { useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,13 @@ import { Icon } from '@/ui/Icon';
 import { colors, spacing, statusColors } from '@/ui/theme';
 
 import { useAppLock } from './useAppLock';
+
+const UnlockedContext = createContext(false);
+
+/** True once the person has unlocked, so nothing (like a permission prompt) shows over the lock. */
+export function useUnlocked(): boolean {
+  return useContext(UnlockedContext);
+}
 
 /**
  * Covers the app until it's unlocked. The app stays mounted underneath, so polling, alerts and
@@ -28,7 +35,7 @@ export function LockGate({ children }: { children: ReactNode }) {
         importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={locked}
       >
-        {children}
+        <UnlockedContext.Provider value={!locked}>{children}</UnlockedContext.Provider>
       </View>
       {locked ? <LockScreen lock={lock} /> : null}
     </View>

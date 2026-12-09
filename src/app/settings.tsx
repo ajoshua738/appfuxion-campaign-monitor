@@ -4,10 +4,11 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePermission } from '@/features/permission/permissionStore';
 import { LOCK_TIMEOUT_OPTIONS, type LockTimeout } from '@/features/settings/settingsStore';
 import { useSettingsViewModel } from '@/features/settings/useSettingsViewModel';
 import { formatTime } from '@/lib/format';
-import { AT_RISK_THRESHOLD, HIGH_FAILURE_THRESHOLD } from '@/lib/health';
+import { HIGH_FAILURE_THRESHOLD } from '@/lib/health';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -46,15 +47,8 @@ export default function SettingsScreen() {
         contentContainerStyle={[styles.body, { paddingBottom: spacing.xxl + bottom }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Section title="Alerts">
-          <SwitchRow
-            label="Failure alerts"
-            hint={`Once per campaign when failures pass ${HIGH_FAILURE_THRESHOLD * 100}%`}
-            value={vm.alertsEnabled}
-            onChange={vm.setAlertsEnabled}
-          />
-          <InfoRow label="At risk from" value={`${AT_RISK_THRESHOLD * 100}%`} />
-          <PermissionRow permission={vm.permission} />
+        <Section title="Notifications">
+          <NotificationsCard />
         </Section>
 
         <Section title="Security & data">
@@ -91,7 +85,7 @@ export default function SettingsScreen() {
               <AppText>Offline copy</AppText>
               <AppText variant="caption" color={colors.muted}>
                 {vm.cache?.syncedAt
-                  ? `${vm.cache.campaigns.length} campaigns · encrypted · saved ${formatTime(vm.cache.syncedAt)}`
+                  ? `${vm.cache.campaigns.length} ${vm.cache.campaigns.length === 1 ? 'campaign' : 'campaigns'} · encrypted · saved ${formatTime(vm.cache.syncedAt)}`
                   : 'Nothing saved yet'}
               </AppText>
             </View>
@@ -173,34 +167,32 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PermissionRow({
-  permission,
-}: {
-  permission: ReturnType<typeof useSettingsViewModel>['permission'];
-}) {
-  if (permission.status === 'unknown') return null;
-  if (permission.status === 'allowed') {
-    return <InfoRow label="Notifications" value="Allowed" />;
-  }
-  const blocked = permission.status === 'blocked';
+/** Alerts are always on; this shows whether the phone lets them through, and fixes it if not. */
+function NotificationsCard() {
+  const status = usePermission((s) => s.status);
+  const requesting = usePermission((s) => s.requesting);
+  if (status === 'unknown') return null;
+  const on = status === 'allowed';
+  const tone = on ? statusColors.healthy : statusColors.highFailure;
   return (
-    <View style={[styles.padded, styles.permission]}>
-      <View style={styles.permissionTitle}>
-        <Icon name="atRisk" size={16} color={statusColors.atRisk.fg} strokeWidth={2.2} />
-        <AppText variant="label" color={statusColors.atRisk.fg}>
-          {blocked ? 'Notifications are blocked' : 'Notifications are off'}
+    <View style={[styles.row, styles.padded]}>
+      <View style={[styles.notifBadge, { backgroundColor: tone.bg }]}>
+        <Icon name={on ? 'bell' : 'bellOff'} size={20} color={tone.fg} />
+      </View>
+      <View style={styles.rowText}>
+        <AppText>{on ? 'Failure alerts are on' : 'Failure alerts are off'}</AppText>
+        <AppText variant="caption" color={colors.muted}>
+          {`Sent once per campaign when failures pass ${HIGH_FAILURE_THRESHOLD * 100}%`}
         </AppText>
       </View>
-      <AppText variant="caption" color={colors.muted}>
-        {"Android won't show failure alerts until you allow notifications for this app."}
-      </AppText>
-      <Button
-        label={blocked ? 'Allow in Android settings' : 'Allow notifications'}
-        variant="secondary"
-        size="small"
-        onPress={permission.fix}
-        busy={permission.requesting}
-      />
+      {on ? null : (
+        <Button
+          label="Turn on"
+          size="small"
+          onPress={usePermission.getState().turnOn}
+          busy={requesting}
+        />
+      )}
     </View>
   );
 }
@@ -245,6 +237,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   choiceOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  permission: { alignItems: 'flex-start' },
-  permissionTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  notifBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

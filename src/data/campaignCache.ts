@@ -49,13 +49,17 @@ export function createSqliteCampaignCache(db: SQLiteDatabase): CampaignCache {
       await writeExclusive(db, () => insert(campaign, syncedAt));
     },
 
-    async getAll() {
-      const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM campaigns');
-      const meta = await db.getFirstAsync<{ value: string }>(
-        'SELECT value FROM meta WHERE key = ?',
-        LIST_SYNCED_AT,
-      );
-      return { campaigns: parseRows(rows), syncedAt: meta ? Number(meta.value) : null };
+    getAll() {
+      // Queued too: on the same connection a read during a poll's save sees the half-written
+      // table (one row after the DELETE), which Settings showed as "1 campaigns".
+      return writeExclusive(db, async () => {
+        const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM campaigns');
+        const meta = await db.getFirstAsync<{ value: string }>(
+          'SELECT value FROM meta WHERE key = ?',
+          LIST_SYNCED_AT,
+        );
+        return { campaigns: parseRows(rows), syncedAt: meta ? Number(meta.value) : null };
+      });
     },
 
     async clear() {

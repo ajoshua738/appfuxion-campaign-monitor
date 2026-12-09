@@ -62,7 +62,7 @@ describe('decideAlerts', () => {
 });
 
 describe('startAlertWatcher', () => {
-  async function setUp(enabled = true) {
+  async function setUp() {
     const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
     const store = createMemoryAlertStore();
     const notify = jest.fn(async (_c: Campaign) => undefined);
@@ -70,7 +70,6 @@ describe('startAlertWatcher', () => {
       queryClient,
       store,
       notify,
-      isEnabled: () => enabled,
       now: () => 1000,
     });
     const poll = async (campaigns: Campaign[]) => {
@@ -111,7 +110,6 @@ describe('startAlertWatcher', () => {
       queryClient,
       store: first.store,
       notify,
-      isEnabled: () => true,
     });
     await queryClient.fetchQuery({
       queryKey: queryKeys.campaigns,
@@ -128,13 +126,6 @@ describe('startAlertWatcher', () => {
     await poll([campaign('a', 250)]);
     await poll([campaign('a', 250)]);
     expect(notify).toHaveBeenCalledTimes(2);
-    stop();
-  });
-
-  it('does nothing while alerts are switched off', async () => {
-    const { notify, poll, stop } = await setUp(false);
-    await poll([campaign('a', 250)]);
-    expect(notify).not.toHaveBeenCalled();
     stop();
   });
 });

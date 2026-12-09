@@ -6,27 +6,20 @@ export const LOCK_TIMEOUT_OPTIONS = [0, 30, 60, 300] as const;
 export type LockTimeout = (typeof LOCK_TIMEOUT_OPTIONS)[number];
 
 interface Settings {
-  alertsEnabled: boolean;
   /** Seconds in the background before the app asks for the fingerprint again. */
   lockTimeoutSec: LockTimeout;
   /** Hide the screen in recent apps and block screenshots (Android FLAG_SECURE). */
   hideInRecents: boolean;
-  /** The list's "allow notifications" prompt was dismissed. */
-  alertPromptDismissed: boolean;
 }
 
 interface Actions {
-  setAlertsEnabled: (on: boolean) => void;
   setLockTimeout: (seconds: LockTimeout) => void;
   setHideInRecents: (on: boolean) => void;
-  dismissAlertPrompt: () => void;
 }
 
 const defaults: Settings = {
-  alertsEnabled: true,
   lockTimeoutSec: 30,
   hideInRecents: true,
-  alertPromptDismissed: false,
 };
 
 /** App preferences, kept across restarts. The server and its key are build config, not settings. */
@@ -34,19 +27,24 @@ export const useSettings = create<Settings & Actions>()(
   persist(
     (set) => ({
       ...defaults,
-      setAlertsEnabled: (alertsEnabled) => set({ alertsEnabled }),
       setLockTimeout: (lockTimeoutSec) => set({ lockTimeoutSec }),
       setHideInRecents: (hideInRecents) => set({ hideInRecents }),
-      dismissAlertPrompt: () => set({ alertPromptDismissed: true }),
     }),
     {
       name: 'settings',
-      // v2 dropped the editable server address.
-      version: 2,
+      // v2 dropped the editable server address; v3 the alerts switch (alerts are always on).
+      version: 3,
       storage: createJSONStorage(() => Storage),
       migrate: (persisted) => {
-        const { baseUrl: _dropped, ...rest } = (persisted ?? {}) as Partial<Settings> & {
+        const {
+          baseUrl: _url,
+          alertsEnabled: _alerts,
+          alertPromptDismissed: _prompt,
+          ...rest
+        } = (persisted ?? {}) as Partial<Settings> & {
           baseUrl?: string;
+          alertsEnabled?: boolean;
+          alertPromptDismissed?: boolean;
         };
         return rest as Settings & Actions;
       },

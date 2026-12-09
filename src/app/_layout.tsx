@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { DataProvider } from '@/data/DataProvider';
 import { AlertTapHandler } from '@/features/alerts/AlertTapHandler';
 import { LockGate } from '@/features/lock/LockGate';
+import { PermissionFlow } from '@/features/permission/PermissionFlow';
 import { log } from '@/lib/log';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
@@ -26,6 +27,7 @@ export default function RootLayout() {
           }}
         />
         <AlertTapHandler />
+        <PermissionFlow />
       </DataProvider>
     </LockGate>
   );

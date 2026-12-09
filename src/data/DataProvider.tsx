@@ -16,7 +16,7 @@ import {
 } from '@/features/alerts/alertStore';
 import { startAlertWatcher } from '@/features/alerts/alertWatcher';
 import { notifyHighFailure, setUpNotifications } from '@/features/alerts/notifications';
-import { settingsReady, useSettings } from '@/features/settings/settingsStore';
+import { settingsReady } from '@/features/settings/settingsStore';
 import { log } from '@/lib/log';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
@@ -150,7 +150,6 @@ async function setUp(): Promise<Ready> {
       queryClient,
       store: alertStore,
       notify: notifyHighFailure,
-      isEnabled: () => useSettings.getState().alertsEnabled,
     });
   } catch (error) {
     // The dashboard matters more than the alerts: start without them rather than not at all.

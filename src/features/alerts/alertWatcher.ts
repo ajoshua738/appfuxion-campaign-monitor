@@ -15,7 +15,6 @@ interface Options {
   queryClient: QueryClient;
   store: AlertStore;
   notify: (campaign: Campaign) => Promise<void>;
-  isEnabled: () => boolean;
   now?: () => number;
 }
 
@@ -28,7 +27,6 @@ export async function startAlertWatcher({
   queryClient,
   store,
   notify,
-  isEnabled,
   now = Date.now,
 }: Options): Promise<() => void> {
   const state = await store.load();
@@ -37,7 +35,6 @@ export async function startAlertWatcher({
   let queue = Promise.resolve();
 
   async function check(campaigns: Campaign[]) {
-    if (!isEnabled()) return;
     const decision = decideAlerts(campaigns, state);
     const at = now();
     for (const c of decision.notify) {

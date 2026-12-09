@@ -6,12 +6,10 @@ import { apiConfig } from '@/data/config';
 import { useRepository } from '@/data/DataProvider';
 
 import { useSettings } from './settingsStore';
-import { useNotificationPermission } from './useNotificationPermission';
 
 export function useSettingsViewModel() {
   const settings = useSettings();
   const repository = useRepository();
-  const permission = useNotificationPermission();
 
   const [cache, setCache] = useState<CachedCampaigns | null>(null);
   const [clearing, setClearing] = useState(false);
@@ -48,13 +46,10 @@ export function useSettingsViewModel() {
   return {
     /** Read-only: set at build time from .env, never typed in on the phone. */
     serverUrl: apiConfig.baseUrl,
-    alertsEnabled: settings.alertsEnabled,
-    setAlertsEnabled: settings.setAlertsEnabled,
     lockTimeoutSec: settings.lockTimeoutSec,
     setLockTimeout: settings.setLockTimeout,
     hideInRecents: settings.hideInRecents,
     setHideInRecents: settings.setHideInRecents,
-    permission,
     cache,
     clearing,
     clearOfflineCopy,

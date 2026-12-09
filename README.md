@@ -97,7 +97,7 @@ apps" blurs the app-switcher snapshot and blocks screen capture.
 npm run check
 ```
 
-That runs the TypeScript compiler (app and server), ESLint and 98 Jest tests.
+That runs the TypeScript compiler (app and server), ESLint and 102 Jest tests.
 
 ## Demo script
 
@@ -105,7 +105,11 @@ The simulator panel drives everything the app shows:
 
 ![Simulator](docs/screenshots/simulator.png)
 
-1. **Open the app** and unlock it. The list shows six campaigns: two red, one amber, two green
+1. **Open the app** and unlock it. Android asks to allow notifications: allow them (the alert
+   needs them). To see the refusal path instead: **Don't allow** brings our "Failure alerts need
+   notifications" dialog; refusing twice makes Android stop asking, and the next start shows
+   "Notifications are turned off" with **Open settings**. The list keeps a "Failure alerts are
+   off" reminder until they're on. The list shows six campaigns: two red, one amber, two green
    and one scheduled. Pull to refresh.
 2. **Failure alert:** in the panel, set **Speed** to 100× and drag **Policy renewal reminder's**
    bad-recipients slider to 45%. Within about a minute it goes from amber to red, and one
@@ -145,7 +149,8 @@ src/
     preview/           previewer ViewModel, layout rules, notification mock
     alerts/            crossing rule, watcher, alert store, notifications (Feature 3)
     lock/              lock gate, biometric flow, relock policy (Feature 3)
-    settings/          persisted settings store, permission hook, ViewModel
+    permission/        notification permission: rules, shared state, dialogs, list reminder
+    settings/          persisted settings store, ViewModel
   data/                API client, zod schemas, errors, SQLite cache, repository, React Query
   lib/                 health thresholds, formatting
   ui/                  design tokens and shared components
