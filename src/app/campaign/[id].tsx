@@ -132,7 +132,16 @@ export default function CampaignDetailScreen() {
                 router.push({ pathname: '/preview', params: { campaignId: vm.campaign!.id } })
               }
             />
-          ) : null}
+          ) : (
+            // Say why there's no preview, instead of a button that silently isn't there.
+            <View style={styles.noPreview}>
+              <Icon name="bell" size={14} color={colors.muted} />
+              <AppText variant="caption" color={colors.muted} style={styles.noPreviewText}>
+                Only Push campaigns send a phone notification to preview. To try any message, use
+                the bell on the campaign list.
+              </AppText>
+            </View>
+          )}
         </ScrollView>
       ) : null}
     </Screen>
@@ -173,4 +182,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 24 },
   meta: { fontWeight: '400' },
   alertNote: { flexDirection: 'row', gap: 6, paddingHorizontal: 4 },
+  noPreview: { flexDirection: 'row', gap: 6, paddingHorizontal: 4, alignItems: 'flex-start' },
+  noPreviewText: { flex: 1 },
 });

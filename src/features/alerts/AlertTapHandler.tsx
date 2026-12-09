@@ -12,8 +12,10 @@ export function AlertTapHandler() {
     const open = (response: Notifications.NotificationResponse) => {
       const id = campaignIdOf(response);
       if (!id) return;
-      // navigate, not push: tapping twice doesn't stack the same screen twice.
-      router.navigate({ pathname: '/campaign/[id]', params: { id } });
+      // Always list → this campaign, whatever was open: Back from an alert lands on the list,
+      // not on the campaign an earlier alert opened.
+      if (router.canDismiss()) router.dismissAll();
+      router.push({ pathname: '/campaign/[id]', params: { id } });
       Notifications.clearLastNotificationResponse();
     };
     const launch = Notifications.getLastNotificationResponse();
