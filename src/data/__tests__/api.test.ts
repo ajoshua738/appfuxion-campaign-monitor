@@ -128,13 +128,4 @@ describe('api client', () => {
     });
     await expect(api.getCampaign('a')).rejects.toMatchObject({ kind: 'timeout', retryable: true });
   });
-
-  it('measures health-check latency', async () => {
-    const { adapter } = fakeServer(() => ({
-      status: 200,
-      data: { status: 'ok', time: '2026-12-08T10:00:00.000Z' },
-    }));
-    const result = await createApiClient({ getConfig: () => config, adapter }).checkHealth();
-    expect(result.latencyMs).toBeGreaterThanOrEqual(0);
-  });
 });

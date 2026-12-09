@@ -290,6 +290,11 @@ Original plan:
 
 ### Step 6: Settings + app state ✅ done (Tue 9 Dec)
 
+> **Changed later (Wed 10 Dec):** the server address and API key are no longer editable in
+> Settings. They come from a git-ignored `.env` (template: `.env.example`), and Settings shows
+> the address read-only under About. An editable address let anyone holding the phone redirect
+> it, and the key with it.
+
 As built:
 - `features/settings/settingsStore.ts`: zustand `persist` on `expo-sqlite/kv-store`, holding
   the server address, alerts on/off, lock timeout and hide-in-recents. Startup waits for it,

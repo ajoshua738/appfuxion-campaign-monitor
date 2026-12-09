@@ -3,13 +3,7 @@ import { create, type AxiosAdapter } from 'axios';
 import { log } from '@/lib/log';
 
 import { toAppError } from './errors';
-import {
-  CampaignListSchema,
-  CampaignSchema,
-  HealthSchema,
-  type Campaign,
-  type CampaignStatus,
-} from './schemas';
+import { CampaignListSchema, CampaignSchema, type Campaign, type CampaignStatus } from './schemas';
 
 export interface ApiConfig {
   baseUrl: string;
@@ -90,27 +84,6 @@ export function createApiClient({
       return call(`GET /campaigns/${id}`, async () => {
         const res = await http.get(`/campaigns/${encodeURIComponent(id)}`);
         return CampaignSchema.parse(res.data);
-      });
-    },
-
-    /** Round trip to the server, for the "Test connection" button. */
-    checkHealth(): Promise<{ latencyMs: number }> {
-      return call('GET /health', async () => {
-        const started = Date.now();
-        const res = await http.get('/health');
-        HealthSchema.parse(res.data);
-        return { latencyMs: Date.now() - started };
-      });
-    },
-
-    /** Reachable and the key is accepted: health, then the smallest authenticated read. */
-    checkAccess(): Promise<{ latencyMs: number }> {
-      return call('check access', async () => {
-        const started = Date.now();
-        HealthSchema.parse((await http.get('/health')).data);
-        const res = await http.get('/campaigns', { params: { page: 1, pageSize: 1 } });
-        CampaignListSchema.parse(res.data);
-        return { latencyMs: Date.now() - started };
       });
     },
   };

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { apiConfig } from '@/data/config';
 import type { AppError } from '@/data/errors';
 import { CampaignCard } from '@/features/campaigns/components/CampaignCard';
 import { FilterChips } from '@/features/campaigns/components/FilterChips';
@@ -15,7 +16,6 @@ import {
   type CampaignListViewModel,
 } from '@/features/campaigns/useCampaignListViewModel';
 import { AlertsPrompt } from '@/features/alerts/AlertsPrompt';
-import { useSettings } from '@/features/settings/settingsStore';
 import { formatClock } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
 import { AppText } from '@/ui/AppText';
@@ -60,12 +60,7 @@ export default function CampaignListScreen() {
       {vm.status === 'loading' ? <ListSkeleton /> : null}
 
       {vm.status === 'error' && vm.blockingError ? (
-        <BlockingError
-          error={vm.blockingError}
-          retrying={vm.isFetching}
-          onRetry={vm.retry}
-          onOpenSettings={openSettings}
-        />
+        <BlockingError error={vm.blockingError} retrying={vm.isFetching} onRetry={vm.retry} />
       ) : null}
 
       {vm.status === 'ready' || vm.status === 'empty' ? (
@@ -118,7 +113,10 @@ const errorCopy: Partial<
   unauthorized: {
     icon: 'lock',
     title: 'The server turned the app away',
-    hint: 'The API key was rejected. Check it in Settings.',
+    // The key is build config, so only a developer can fix it; operators are told who to ask.
+    hint: __DEV__
+      ? 'The API key was rejected. Check EXPO_PUBLIC_API_KEY in .env, then restart Metro.'
+      : 'The API key was rejected. Contact the platform team.',
   },
 };
 
@@ -126,14 +124,11 @@ function BlockingError({
   error,
   retrying,
   onRetry,
-  onOpenSettings,
 }: {
   error: AppError;
   retrying: boolean;
   onRetry: () => void;
-  onOpenSettings: () => void;
 }) {
-  const baseUrl = useSettings((s) => s.baseUrl);
   const copy = errorCopy[error.kind] ?? {
     icon: 'serverOff' as const,
     title: "Couldn't load campaigns",
@@ -147,17 +142,9 @@ function BlockingError({
         iconBackground={statusColors.highFailure.bg}
         title={copy.title}
         message={copy.hint}
-        detail={error.kind === 'offline' ? undefined : `Server: ${baseUrl}`}
+        detail={error.kind === 'offline' ? undefined : `Server: ${apiConfig.baseUrl}`}
       >
         <Button label="Try again" icon="refresh" onPress={onRetry} busy={retrying} />
-        {error.kind !== 'offline' ? (
-          <Button
-            label="Check server settings"
-            variant="secondary"
-            size="small"
-            onPress={onOpenSettings}
-          />
-        ) : null}
       </StateMessage>
     </View>
   );

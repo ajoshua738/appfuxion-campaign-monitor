@@ -35,7 +35,13 @@ Expo **development build**, not in Expo Go.
 git clone https://github.com/ajoshua738/appfuxion-campaign-monitor.git
 cd appfuxion-campaign-monitor
 npm install
+cp .env.example .env
 ```
+
+`.env` holds the API key the app sends (the mock's development key) and, optionally, the server
+address. Git ignores it; `.env.example` is the template. Expo reads it when Metro starts, so
+restart Metro after changing it. The app has no screen for editing either value: they are build
+configuration, not user settings.
 
 **1. Start the mock Campaign Service** (in its own terminal):
 
@@ -53,8 +59,8 @@ npm run android
 ```
 
 The emulator reaches your computer as `10.0.2.2`, which is the default server address. On a
-real phone on the same Wi-Fi, open **Settings** in the app and set the address to
-`http://<your computer's LAN IP>:4000`, then tap **Test connection**.
+real phone on the same Wi-Fi, set `EXPO_PUBLIC_API_URL=http://<your computer's LAN IP>:4000` in
+`.env` and restart Metro. **Settings › About** shows which server the app is using.
 
 **3. Give the emulator a screen lock**, otherwise the app says "Set up a screen lock first".
 A PIN is enough:
@@ -91,7 +97,7 @@ apps" blurs the app-switcher snapshot and blocks screen capture.
 npm run check
 ```
 
-That runs the TypeScript compiler (app and server), ESLint and 104 Jest tests.
+That runs the TypeScript compiler (app and server), ESLint and 98 Jest tests.
 
 ## Demo script
 

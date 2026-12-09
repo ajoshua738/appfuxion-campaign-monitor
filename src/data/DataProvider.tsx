@@ -30,7 +30,7 @@ import {
   type CampaignCache,
 } from './campaignCache';
 import { createCampaignRepository, type CampaignRepository } from './campaignRepository';
-import { getApiKey, loadApiKey } from './config';
+import { apiConfig } from './config';
 import { openDatabase } from './db';
 import { createQueryClient, queryKeys } from './queryClient';
 
@@ -114,9 +114,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
 async function setUp(): Promise<Ready> {
   const queryClient = createQueryClient();
-  await Promise.all([loadApiKey(), settingsReady()]);
+  await settingsReady();
   const api = createApiClient({
-    getConfig: () => ({ baseUrl: useSettings.getState().baseUrl, apiKey: getApiKey() }),
+    getConfig: () => apiConfig,
     isDeviceOnline: () => onlineManager.isOnline(),
   });
 
@@ -156,10 +156,6 @@ async function setUp(): Promise<Ready> {
     // The dashboard matters more than the alerts: start without them rather than not at all.
     log('alerts', `watcher failed to start: ${String(error)}`);
   }
-  // A new server address takes effect at once: refetch everything from it.
-  useSettings.subscribe((state, previous) => {
-    if (state.baseUrl !== previous.baseUrl) void queryClient.invalidateQueries();
-  });
   log('data', `ready; ${campaigns.length} campaigns from cache`);
   return { queryClient, repository };
 }

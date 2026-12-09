@@ -1,38 +1,22 @@
-import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-// The emulator reaches the Mac's localhost at 10.0.2.2; the iOS simulator shares it directly.
-// A phone on Wi-Fi needs the Mac's LAN address: set it in Settings or via EXPO_PUBLIC_API_URL.
-export const DEFAULT_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ??
-  Platform.select({ android: 'http://10.0.2.2:4000', default: 'http://localhost:4000' });
+import type { ApiConfig } from './api';
 
-/**
- * The mock server's development key. A production app would get a per-user token from a
- * sign-in flow instead of shipping a key.
+/*
+ * Where the API is and the key it expects, read from `.env` when Metro starts (see
+ * `.env.example`). Like BuildConfig fields filled from secrets.properties: kept out of git, but
+ * still inside the built app, so this only suits the mock's development key. A production app
+ * ships no shared key; each user signs in and gets a short-lived token (ENGINEERING_NOTES §5).
  */
-const DEFAULT_API_KEY = process.env.EXPO_PUBLIC_API_KEY ?? 'dev-campaign-monitor-key';
-const API_KEY_NAME = 'api-key';
-const secureOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 
-let apiKey = DEFAULT_API_KEY;
+// Unset: the local mock server. The Android emulator reaches the computer at 10.0.2.2; the iOS
+// simulator shares its localhost.
+const LOCAL_MOCK = Platform.select({
+  android: 'http://10.0.2.2:4000',
+  default: 'http://localhost:4000',
+});
 
-/** The API key in memory, loaded from the Keystore/Keychain at startup. */
-export function getApiKey(): string {
-  return apiKey;
-}
-
-export async function loadApiKey(): Promise<string> {
-  const stored = await SecureStore.getItemAsync(API_KEY_NAME);
-  if (stored) {
-    apiKey = stored;
-  } else {
-    await SecureStore.setItemAsync(API_KEY_NAME, DEFAULT_API_KEY, secureOptions);
-  }
-  return apiKey;
-}
-
-export async function saveApiKey(next: string): Promise<void> {
-  await SecureStore.setItemAsync(API_KEY_NAME, next, secureOptions);
-  apiKey = next;
-}
+export const apiConfig: ApiConfig = {
+  baseUrl: process.env.EXPO_PUBLIC_API_URL || LOCAL_MOCK,
+  apiKey: process.env.EXPO_PUBLIC_API_KEY ?? '',
+};

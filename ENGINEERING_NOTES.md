@@ -32,7 +32,7 @@ Screen (src/app/*)                 renders state, forwards taps; no logic
 
 This is **MVVM**, with React hooks as the ViewModels. The rules that decide what a screen shows
 are **pure functions** with no React and no I/O: what the list shows, when to alert, when to
-relock, how a notification lays out. That makes them easy to test with plain unit tests: 104
+relock, how a notification lays out. That makes them easy to test with plain unit tests: 98
 tests run in a few seconds, and most of them exercise these functions.
 
 ### Decisions
@@ -59,11 +59,14 @@ tests run in a few seconds, and most of them exercise these functions.
   (`campaignmonitor://campaign/<id>`) opens a screen with no extra wiring.
 - **FlashList** (recycling, like RecyclerView) for the list.
 - **React Compiler** is on, so components memoize without hand-written `useMemo`.
-- **Settings** go through zustand `persist` (like DataStore). The API key does not: it is in
-  SecureStore.
+- **Settings** go through zustand `persist` (like DataStore).
+- **The server address and API key are build configuration, not settings.** They come from a
+  git-ignored `.env`, read when Metro starts, like `BuildConfig` fields from `secrets.properties`.
+  The app has no screen to change them: an editable address would let anyone holding the phone
+  point it at their own server and collect the key. Settings shows the address read-only.
 - **Every control that waits shows that it is waiting:**
   - a skeleton for the first load
-  - a spinner in Retry and Test connection
+  - a spinner in Retry
   - "Retrying…" in the stale banner
   - pull-to-refresh
 
@@ -116,8 +119,8 @@ or both.
 | Scenario | What the app does |
 |---|---|
 | **No network** | NetInfo pauses requests. A dark banner reads "You're offline. Showing campaigns saved at 9:12, 4 min ago", and the list stays usable. Reconnecting refetches by itself. |
-| **Server unreachable, timing out (10 s), or 5xx** | Retried three times with 1, 2, 4 s backoff. Then an amber banner says what failed and how old the data is, with a Retry that shows it is working. If there is no data at all, a full-screen error names the problem and the server address, with Try again and a link to Settings. |
-| **Wrong API key (401)** | Not retried. "The server turned the app away. Check the API key in Settings." |
+| **Server unreachable, timing out (10 s), or 5xx** | Retried three times with 1, 2, 4 s backoff. Then an amber banner says what failed and how old the data is, with a Retry that shows it is working. If there is no data at all, a full-screen error names the problem and the server address, with Try again. |
+| **Wrong or missing API key (401)** | Not retried. "The server turned the app away." A development build adds which `.env` value to check; a release build says to contact the platform team, since an operator can't fix build config. |
 | **Campaign deleted, or a stale link (404)** | "This campaign isn't available". This wins over an old saved copy, so a deleted campaign is never shown as if it existed. |
 | **Server sends something unexpected** | zod rejects it: "invalid data", not retried, and the last good data stays. Saved rows from an older app version that no longer match the schema are skipped one by one, not all at once. |
 | **Cold start with no network** | The saved copy opens, marked offline, with its true age. |
@@ -138,7 +141,6 @@ or both.
 | **Configuration change** (font size) | The Activity is recreated and the app relocks. That is the safe outcome. |
 | **Large text** (Android font scale 2.0) | Checked on the list, detail and settings. One clipped header now wraps. Every control is touchable over at least 44 dp (smaller chips and buttons use `hitSlop`). |
 | **Preview image fails to load** | It shows "Image couldn't load" in place of the picture. A non-http address is named under the field. |
-| **Wrong server address typed** | Validated ("Start with http:// or https://"). Test connection checks reachability **and** the key without saving. A new address applies at once and refetches everything. |
 
 ---
 
@@ -153,8 +155,10 @@ or both.
 - **The failure rate is cumulative.** A campaign that failed badly early and has since recovered
   still reads high. A windowed rate (last 10 minutes) would show recovery; it needs server
   support.
-- **Authentication is a static API key.** A development key ships as the default. There is no
-  user identity, role, or per-user tenant scope.
+- **Authentication is a static API key.** It is kept out of git (`.env`), but anything built into
+  an app can be extracted from the APK, just as `secrets.properties` values can from a
+  `BuildConfig`. No place on the phone makes a shared secret safe, so production replaces it
+  with per-user sign-in tokens (§5). There is no user identity, role, or per-user tenant scope.
 - **The lock guards the UI, not the key.** The database key is protected by the Keystore, but it
   is not bound to biometric authentication (`setUserAuthenticationRequired`). On a compromised,
   rooted device the data is as safe as the Keystore, not the fingerprint.
@@ -166,7 +170,7 @@ or both.
   Android was tested end to end.
 - **The previewer is an approximation.** It follows stock Android and iOS layouts; OEM skins
   (Samsung One UI, MIUI) differ.
-- **Testing:** 104 unit and component tests, plus scripted checks on the emulator. There are no
+- **Testing:** 98 unit and component tests, plus scripted checks on the emulator. There are no
   end-to-end tests (Maestro), and no tests on physical devices.
 
 ---
@@ -246,7 +250,7 @@ in Android terms as we went; that mapping is the table at the end of the README.
 
 - **Types and contracts.** TypeScript in strict mode (`noUncheckedIndexedAccess` included), and
   zod parsing at every network boundary, with the schemas shared by the app and the server.
-- **Tests.** `npm run check` (types, lint, 104 tests) before every commit.
+- **Tests.** `npm run check` (types, lint, 98 tests) before every commit.
 - **The running app.** Every feature was exercised on the Android emulator with scripted `adb`
   input and screenshots, then on the iOS simulator, not just reasoned about:
   - the fingerprint and PIN driven with `adb emu finger` and `locksettings`

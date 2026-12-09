@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LOCK_TIMEOUT_OPTIONS, type LockTimeout } from '@/features/settings/settingsStore';
@@ -12,7 +12,7 @@ import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
-import { colors, radii, spacing, statusColors, touchTarget, typography } from '@/ui/theme';
+import { colors, radii, spacing, statusColors, touchTarget } from '@/ui/theme';
 
 const timeoutLabels: Record<LockTimeout, string> = {
   0: 'Immediately',
@@ -46,63 +46,6 @@ export default function SettingsScreen() {
         contentContainerStyle={[styles.body, { paddingBottom: spacing.xxl + bottom }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Section title="Server">
-          <View style={styles.padded}>
-            <AppText variant="caption" color={colors.muted} nativeID="url-label">
-              Campaign API address
-            </AppText>
-            <TextInput
-              value={vm.urlDraft}
-              onChangeText={vm.setUrlDraft}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              accessibilityLabelledBy="url-label"
-              style={[styles.input, vm.urlError && styles.inputError]}
-            />
-            {vm.urlError ? (
-              <AppText variant="caption" color={statusColors.highFailure.fg}>
-                {vm.urlError}
-              </AppText>
-            ) : null}
-            <AppText variant="caption" color={colors.muted} nativeID="key-label">
-              API key
-            </AppText>
-            <TextInput
-              value={vm.keyDraft}
-              onChangeText={vm.setKeyDraft}
-              placeholder={vm.keyHint}
-              placeholderTextColor={colors.muted}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              accessibilityLabelledBy="key-label"
-              style={styles.input}
-            />
-            <TestResult test={vm.test} />
-            {vm.saveError ? (
-              <AppText variant="caption" color={statusColors.highFailure.fg}>
-                {vm.saveError}
-              </AppText>
-            ) : null}
-            <View style={styles.buttons}>
-              <Button
-                label="Test connection"
-                variant="secondary"
-                size="small"
-                onPress={vm.testConnection}
-                busy={vm.test.kind === 'testing'}
-              />
-              <Button
-                label={vm.saved ? 'Saved' : 'Save'}
-                size="small"
-                onPress={vm.save}
-                disabled={!vm.dirty}
-              />
-            </View>
-          </View>
-        </Section>
-
         <Section title="Alerts">
           <SwitchRow
             label="Failure alerts"
@@ -163,10 +106,16 @@ export default function SettingsScreen() {
           </View>
         </Section>
 
-        <AppText variant="caption" color={colors.muted} style={styles.footer}>
-          Campaign Monitor {Constants.expoConfig?.version ?? ''}
-          {__DEV__ ? ' · development build' : ''}
-        </AppText>
+        <Section title="About">
+          <InfoRow label="Server" value={vm.serverUrl} />
+          <View style={[styles.row, styles.padded]}>
+            <AppText color={colors.muted}>Version</AppText>
+            <AppText style={styles.value}>
+              {Constants.expoConfig?.version ?? ''}
+              {__DEV__ ? ' · development build' : ''}
+            </AppText>
+          </View>
+        </Section>
       </ScrollView>
     </Screen>
   );
@@ -256,28 +205,6 @@ function PermissionRow({
   );
 }
 
-function TestResult({ test }: { test: ReturnType<typeof useSettingsViewModel>['test'] }) {
-  if (test.kind === 'ok') {
-    return (
-      <AppText variant="caption" color={statusColors.healthy.fg} accessibilityLiveRegion="polite">
-        Connected · {test.latencyMs} ms · key accepted
-      </AppText>
-    );
-  }
-  if (test.kind === 'failed') {
-    return (
-      <AppText
-        variant="caption"
-        color={statusColors.highFailure.fg}
-        accessibilityLiveRegion="polite"
-      >
-        {test.message}
-      </AppText>
-    );
-  }
-  return null;
-}
-
 const styles = StyleSheet.create({
   nav: {
     height: 56,
@@ -306,19 +233,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   rowText: { flex: 1, gap: 2 },
-  value: { fontWeight: '500' },
-  input: {
-    ...typography.body,
-    color: colors.ink,
-    backgroundColor: colors.surface,
-    minHeight: touchTarget,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 10,
-  },
-  inputError: { borderColor: statusColors.highFailure.solid },
-  buttons: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, marginTop: 4 },
+  value: { fontWeight: '500', flexShrink: 1, textAlign: 'right' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   choice: {
     minHeight: 36,
@@ -332,5 +247,4 @@ const styles = StyleSheet.create({
   choiceOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   permission: { alignItems: 'flex-start' },
   permissionTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  footer: { textAlign: 'center' },
 });
