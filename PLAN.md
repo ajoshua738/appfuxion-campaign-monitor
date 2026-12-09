@@ -288,7 +288,22 @@ Original plan:
 
 **Done when:** it matches the mockup, and a deep link `campaignmonitor://campaign/<id>` opens it.
 
-### Step 6: Settings + app state
+### Step 6: Settings + app state ✅ done (Tue 9 Dec)
+
+As built:
+- `features/settings/settingsStore.ts`: zustand `persist` on `expo-sqlite/kv-store`, holding
+  the server address, alerts on/off, lock timeout and hide-in-recents. Startup waits for it,
+  so the first request already uses the saved server.
+- **The API key can be changed in Settings.** It is stored in SecureStore and kept in memory
+  (`data/config.ts`).
+- **Test connection** checks `/health` and then a one-row `/campaigns` read, so it confirms
+  the key too. Saving a new address refetches everything from it straight away.
+- **Notification permission** is re-read whenever the app returns to the foreground.
+  "Allow" shows the system dialog; when that has been refused for good, the button opens
+  Android settings instead.
+- **Clear offline copy** asks for confirmation first.
+
+Original plan:
 - Zustand store, persisted: server URL, alerts on/off, lock timeout.
 - Server URL field with "Test connection" (calls `/health`, shows latency or the error).
 - Notification permission status, with "Allow in Android settings".

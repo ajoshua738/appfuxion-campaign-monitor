@@ -9,6 +9,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
+import { settingsReady, useSettings } from '@/features/settings/settingsStore';
 import { log } from '@/lib/log';
 
 import { createApiClient } from './api';
@@ -18,7 +19,7 @@ import {
   type CampaignCache,
 } from './campaignCache';
 import { createCampaignRepository, type CampaignRepository } from './campaignRepository';
-import { DEFAULT_BASE_URL, loadApiKey } from './config';
+import { getApiKey, loadApiKey } from './config';
 import { openDatabase } from './db';
 import { createQueryClient, queryKeys } from './queryClient';
 
@@ -73,10 +74,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
 async function setUp(): Promise<Ready> {
   const queryClient = createQueryClient();
-  const apiKey = await loadApiKey();
+  await Promise.all([loadApiKey(), settingsReady()]);
   const api = createApiClient({
-    getConfig: () => ({ baseUrl: DEFAULT_BASE_URL, apiKey }),
+    getConfig: () => ({ baseUrl: useSettings.getState().baseUrl, apiKey: getApiKey() }),
     isDeviceOnline: () => onlineManager.isOnline(),
+  });
+  // A new server address takes effect at once: refetch everything from it.
+  useSettings.subscribe((state, previous) => {
+    if (state.baseUrl !== previous.baseUrl) void queryClient.invalidateQueries();
   });
 
   let cache: CampaignCache;

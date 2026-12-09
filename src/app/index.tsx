@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DEFAULT_BASE_URL } from '@/data/config';
 import type { AppError } from '@/data/errors';
 import { CampaignCard } from '@/features/campaigns/components/CampaignCard';
 import { FilterChips } from '@/features/campaigns/components/FilterChips';
@@ -15,6 +14,7 @@ import {
   useCampaignListViewModel,
   type CampaignListViewModel,
 } from '@/features/campaigns/useCampaignListViewModel';
+import { useSettings } from '@/features/settings/settingsStore';
 import { formatClock } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
 import { AppText } from '@/ui/AppText';
@@ -127,6 +127,7 @@ function BlockingError({
   onRetry: () => void;
   onOpenSettings: () => void;
 }) {
+  const baseUrl = useSettings((s) => s.baseUrl);
   const copy = errorCopy[error.kind] ?? {
     icon: 'serverOff' as const,
     title: "Couldn't load campaigns",
@@ -140,7 +141,7 @@ function BlockingError({
         iconBackground={statusColors.highFailure.bg}
         title={copy.title}
         message={copy.hint}
-        detail={error.kind === 'offline' ? undefined : `Server: ${DEFAULT_BASE_URL}`}
+        detail={error.kind === 'offline' ? undefined : `Server: ${baseUrl}`}
       >
         <Button label="Try again" icon="refresh" onPress={onRetry} busy={retrying} />
         {error.kind !== 'offline' ? (

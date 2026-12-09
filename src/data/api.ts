@@ -102,5 +102,16 @@ export function createApiClient({
         return { latencyMs: Date.now() - started };
       });
     },
+
+    /** Reachable and the key is accepted: health, then the smallest authenticated read. */
+    checkAccess(): Promise<{ latencyMs: number }> {
+      return call('check access', async () => {
+        const started = Date.now();
+        HealthSchema.parse((await http.get('/health')).data);
+        const res = await http.get('/campaigns', { params: { page: 1, pageSize: 1 } });
+        CampaignListSchema.parse(res.data);
+        return { latencyMs: Date.now() - started };
+      });
+    },
   };
 }
