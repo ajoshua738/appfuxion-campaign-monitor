@@ -158,18 +158,6 @@ mock-server/           Fastify mock Campaign Service + simulation engine + contr
 docs/                  system design (Part 5: .docx + PDF), diagrams, screenshots
 ```
 
-Android terms, for readers coming from Kotlin:
-
-| Here | Android equivalent |
-|---|---|
-| ViewModel hook (`useCampaignListViewModel`) | `ViewModel` exposing `StateFlow` |
-| TanStack Query | Repository + a polling `Flow`, with caching, retry and lifecycle-aware pausing |
-| axios + zod | Retrofit + Moshi/kotlinx.serialization |
-| expo-sqlite (SQLCipher) | Room with SQLCipher |
-| expo-secure-store | EncryptedSharedPreferences / Keystore |
-| zustand `persist` | DataStore |
-| expo-local-authentication | BiometricPrompt |
-
 ## How it was built
 
 Built with Claude Code (AI). The plan, the decisions and how the work was checked are in
