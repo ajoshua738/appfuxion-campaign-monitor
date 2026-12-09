@@ -377,11 +377,6 @@
           'td',
           { className: 'actions' },
           el('button', {
-            textContent: 'Fail campaign',
-            onclick: act(() => call('PATCH', `/sim/campaigns/${c.id}`, { abort: true })),
-          }),
-          ' ',
-          el('button', {
             className: 'danger',
             textContent: 'Delete',
             onclick: act(() => call('DELETE', `/sim/campaigns/${c.id}`)),

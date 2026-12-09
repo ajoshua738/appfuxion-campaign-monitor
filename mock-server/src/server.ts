@@ -55,7 +55,6 @@ const NewCampaignBody = z.object({
 
 const CampaignPatch = z.object({
   badRecipientRate: z.number().min(0).max(1).optional(),
-  abort: z.literal(true).optional(),
 });
 
 const FaultsPatch = z
@@ -154,7 +153,6 @@ export function buildServer({ engine, apiKey, logger = false, rng = Math.random 
     if (body.data.badRecipientRate !== undefined) {
       engine.setBadRecipientRate(id, body.data.badRecipientRate);
     }
-    if (body.data.abort) engine.abort(id);
     return engine.get(id);
   });
 

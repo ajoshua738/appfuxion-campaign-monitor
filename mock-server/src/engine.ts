@@ -154,15 +154,6 @@ export class SimulationEngine {
     return true;
   }
 
-  /** Marks a campaign FAILED, as if the service gave up on it. */
-  abort(id: string): boolean {
-    const c = this.campaigns.get(id);
-    if (!c || c.status === 'COMPLETED') return false;
-    c.status = 'FAILED';
-    c.completedAt = c.updatedAt = this.now();
-    return true;
-  }
-
   remove(id: string): boolean {
     return this.campaigns.delete(id);
   }
