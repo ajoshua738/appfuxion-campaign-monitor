@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: 10,
   },
-  multiline: { minHeight: 88, paddingTop: 10, textAlignVertical: 'top' },
+  multiline: { minHeight: 88, paddingTop: 10, paddingBottom: 10, textAlignVertical: 'top' },
   inputError: { borderColor: statusColors.highFailure.solid },
   reset: { minHeight: touchTarget, justifyContent: 'center' },
 });

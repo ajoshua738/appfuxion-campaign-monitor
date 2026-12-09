@@ -28,7 +28,7 @@ simulator, so you can make a campaign fail on purpose and watch the app react.
 ## Run it
 
 You need **Node 22+**, **JDK 17**, and **Android Studio** with an emulator (API 33+; tested on
-API 36). The app uses native modules (SQLCipher, biometrics, notifications), so it runs as an
+API 36). iOS is optional (Xcode 26; checked on an iPhone 17 simulator, below). The app uses native modules (SQLCipher, biometrics, notifications), so it runs as an
 Expo **development build**, not in Expo Go.
 
 ```bash
@@ -71,6 +71,19 @@ adb -e emu finger touch 1
 ```
 
 Run the same command to unlock the app with that fingerprint.
+
+### iOS (simulator)
+
+The same code runs on iOS. With Xcode and CocoaPods installed:
+
+```bash
+LANG=en_US.UTF-8 npm run ios
+```
+
+(CocoaPods needs a UTF-8 shell.) The simulator reaches your computer as `localhost`, which is
+the iOS default. Enrol Face ID with **Features › Face ID › Enrolled**, and answer the prompt with
+**Matching Face** or **Non-matching Face** from the same menu. On iOS, "Hide screen in recent
+apps" blurs the app-switcher snapshot and blocks screen capture.
 
 ### Checks
 

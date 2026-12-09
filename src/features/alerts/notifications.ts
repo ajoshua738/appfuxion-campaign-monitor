@@ -31,6 +31,10 @@ export async function setUpNotifications(): Promise<void> {
 
 /** Posts the local alert for a campaign. Its id is reused, so a repeat replaces, not stacks. */
 export async function notifyHighFailure(campaign: Campaign): Promise<void> {
+  // Without permission the system drops the notification silently. Throwing leaves the campaign
+  // unrecorded, so the alert still fires on the first poll after notifications are allowed.
+  const { granted } = await Notifications.getPermissionsAsync();
+  if (!granted) throw new Error('notifications not allowed');
   const processed = campaign.sentCount + campaign.failedCount;
   await Notifications.scheduleNotificationAsync({
     identifier: `high-failure-${campaign.id}`,

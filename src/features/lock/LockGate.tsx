@@ -35,14 +35,23 @@ export function LockGate({ children }: { children: ReactNode }) {
   );
 }
 
-/** FLAG_SECURE: blank in recent apps, no screenshots or screen recording. */
+/**
+ * Android: FLAG_SECURE, so the app is blank in recent apps and can't be captured. iOS has no
+ * single switch: screen capture is blocked, and the app switcher snapshot is blurred.
+ */
 function useScreenPrivacy() {
   const hide = useSettings((s) => s.hideInRecents);
   useEffect(() => {
-    const change = hide
-      ? ScreenCapture.preventScreenCaptureAsync('privacy')
-      : ScreenCapture.allowScreenCaptureAsync('privacy');
-    change.catch(() => undefined);
+    const changes = hide
+      ? [
+          ScreenCapture.preventScreenCaptureAsync('privacy'),
+          Platform.OS === 'ios' ? ScreenCapture.enableAppSwitcherProtectionAsync(1) : null,
+        ]
+      : [
+          ScreenCapture.allowScreenCaptureAsync('privacy'),
+          Platform.OS === 'ios' ? ScreenCapture.disableAppSwitcherProtectionAsync() : null,
+        ];
+    for (const change of changes) change?.catch(() => undefined);
   }, [hide]);
 }
 

@@ -435,7 +435,24 @@ Original plan:
 **Done when:** a full demo run with the simulator shows no crashes or warnings, and every
 check passes.
 
-### Step 11: iOS check (if time) ⏭ skipped (Android only, at the owner's request)
+### Step 11: iOS check (if time) ✅ done (Wed 10 Dec, simulator)
+
+As built:
+- Ran on an iPhone 17 simulator (iOS 26.2). Checked:
+  - passcode fallback, then Face ID with a non-matching face, then a matching one
+  - list, detail, previewer and the permission flow
+  - the alert, which fires once notifications are allowed
+  - deep links
+- **Found:** an alert posted before notification permission was dropped by the system but
+  recorded as sent. The app now holds it until permission is given (both platforms).
+- iOS screen privacy: capture blocked, and the app-switcher snapshot blurred
+  (`enableAppSwitcherProtectionAsync`).
+- A multiline field's text touched its bottom border on iOS; padded.
+- Not confirmed: tapping the notification itself on iOS (the simulator's lock screen got in
+  the way). Deep links, which the tap uses, work.
+- `npm run ios` needs `LANG=en_US.UTF-8` for CocoaPods.
+
+Original plan:
 - `npx expo run:ios` on the simulator; fix platform differences (Face ID usage text,
   notification permissions, safe areas).
 

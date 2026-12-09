@@ -129,6 +129,7 @@ or both.
 | **A noisy start** (2 failures in the first 5 messages) | No alert before 50 processed messages. |
 | **App restarted after alerting** | Alert state is in SQLite, so the same crossing doesn't alert again. |
 | **Posting the notification fails** | It isn't marked as sent, so the next poll tries again. |
+| **Notification permission not granted yet** | *Found on iOS:* the system dropped the alert silently and the app recorded it as sent, so it would never fire after permission was given. The app now checks permission first and holds the alert; it fires on the first poll after "Allow". |
 | **Notification permission denied** (Android 13+) | Asked in context on the list ("Allow alerts / Not now"), not at launch. Once it is permanently denied, the button opens Android settings. Settings re-reads the permission when the app returns. |
 | **Phone has no screen lock** | "Set up a screen lock first", with Open security settings and Check again. The app does not open. |
 | **Fingerprint not recognised, lockout, prompt closed** | The system prompt handles retries. A lockout points to the PIN. Closing the prompt leaves the lock screen with an Unlock button and no error. |
@@ -159,8 +160,10 @@ or both.
   rooted device the data is as safe as the Keystore, not the fingerprint.
 - **Plain HTTP in development.** Debug builds allow cleartext for the local mock. Release builds
   block it (Android's default), so they need HTTPS. There is no certificate pinning.
-- **iOS was not run.** The code is cross-platform and the Face ID string is configured, but I
-  built and tested on Android only.
+- **iOS was checked on the simulator, not a device.** The lock (Face ID and passcode), list,
+  detail, previewer, alerts and deep links ran on an iPhone 17 simulator (iOS 26.2). Tapping
+  the notification itself was not confirmed on iOS: the simulator's lock screen got in the way.
+  Android was tested end to end.
 - **The previewer is an approximation.** It follows stock Android and iOS layouts; OEM skins
   (Samsung One UI, MIUI) differ.
 - **Testing:** 104 unit and component tests, plus scripted checks on the emulator. There are no
@@ -245,11 +248,12 @@ in Android terms as we went; that mapping is the table at the end of the README.
   zod parsing at every network boundary, with the schemas shared by the app and the server.
 - **Tests.** `npm run check` (types, lint, 104 tests) before every commit.
 - **The running app.** Every feature was exercised on the Android emulator with scripted `adb`
-  input and screenshots, not just reasoned about:
+  input and screenshots, then on the iOS simulator, not just reasoned about:
   - the fingerprint and PIN driven with `adb emu finger` and `locksettings`
   - alerts counted in `dumpsys notification`, to prove "exactly one"
   - FLAG_SECURE confirmed in `dumpsys window`
   - the database file checked for readable text (there is none)
+  - on iOS, Face ID driven with simulator match / no-match events
 
 ### What those checks caught
 
@@ -259,6 +263,9 @@ in Android terms as we went; that mapping is the table at the end of the README.
   rebuilt (§3). It showed on the emulator, not in tests, because tests use the in-memory cache.
   The lesson I take from it: the agent's unit tests were good, but only the real device showed
   this bug.
+- **Alerts lost before permission.** On iOS the log said "sent" for a phone that hadn't allowed
+  notifications: the system drops them silently, and the app had recorded them as sent. Now an
+  alert waits for permission and fires on the first poll after it is given (§3).
 - **A header row** on the detail screen that ran off the card at 200% font size.
 - **Smaller ones:** lint rules flagging state updates inside effects (two effects restructured),
   and a test that left timers open so Jest never exited.
